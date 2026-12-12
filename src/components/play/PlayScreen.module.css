@@ -1,0 +1,79 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* The banner (and on wide screens the toolbar) stays on screen: always show the next step. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding-top: env(safe-area-inset-top);
+  background-color: var(--pine-deep);
+}
+
+.rules {
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-3) 0;
+}
+
+.body {
+  flex: 1;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--sp-3) var(--sp-3) var(--sp-5);
+  display: grid;
+  align-content: start;
+  gap: var(--sp-3);
+}
+
+.viewSwitch {
+  display: flex;
+  justify-content: center;
+}
+
+/* ---------- ≥ 900px: players | gifts (| history ≥ 1280px) ---------- */
+.screen[data-layout="wide"] .rules { padding-inline: var(--sp-4); }
+
+.screen[data-layout="wide"] .body {
+  grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--sp-5);
+  padding: var(--sp-4);
+}
+.screen[data-layout="wide"] .body[data-history] {
+  max-width: 100rem;
+  grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr) minmax(16rem, 1.4fr);
+}
+
+.col {
+  min-width: 0;
+}
+
+.history {
+  position: sticky;
+  top: 13rem;
+  max-height: calc(100dvh - 14rem);
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+}
+
+.historyTitle {
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-lg);
+}
+
+/* ---------- Presenter: the TV layout with controls ---------- */
+.screen[data-presenter] .body,
+.screen[data-presenter] .rules { max-width: none; }
+.screen[data-presenter][data-layout="wide"] .body {
+  grid-template-columns: minmax(0, 1fr);
+}

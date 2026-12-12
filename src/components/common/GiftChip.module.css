@@ -1,0 +1,90 @@
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .25rem var(--sp-3) .25rem var(--sp-2);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  box-shadow: inset 3px 0 0 var(--ribbon);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  vertical-align: middle;
+}
+
+button.chip {
+  min-height: var(--tap);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+@media (hover: hover) {
+  button.chip:hover { background-color: var(--surface-2); }
+  button.chip[data-frozen]:hover { background-color: var(--frost); }
+}
+button.chip:active { transform: scale(.98); }
+
+.art {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: .1875rem;
+  color: var(--ink-muted);
+}
+.emoji { font-size: 1.125rem; line-height: 1; }
+
+.name {
+  flex: 1 1 auto;
+  font-size: var(--fs-md);
+  line-height: 1.25;
+}
+
+.meter {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.frozen {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--frost-ink);
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: .0625rem var(--sp-2);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 max(1.5px, var(--border-w)) var(--pine);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.chip[data-compact] { gap: var(--sp-1); padding-right: var(--sp-2); }
+
+.chip[data-frozen] {
+  border: max(1.5px, var(--border-w)) solid var(--frost-line);
+  background-color: var(--frost);
+  box-shadow: none;
+}
+.chip[data-frozen] .art { color: var(--frost-ink); }
+
+.chip[data-wrapped] {
+  background-color: var(--surface-2);
+}
+
+.chip[data-went-home] {
+  background-color: var(--surface-2);
+  box-shadow: none;
+}
+.chip[data-went-home] .name { color: var(--ink-muted); }

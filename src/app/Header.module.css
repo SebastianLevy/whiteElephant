@@ -1,0 +1,99 @@
+/* App header (§5.1). Scrolls away with the page: Play's banner is the sticky element there. */
+.header {
+  position: relative;
+  z-index: 7;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: var(--border-w) solid var(--line);
+  background-color: var(--bg);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 80rem;
+  min-height: 3.5rem;
+  margin-inline: auto;
+  padding-block: var(--sp-1);
+  padding-left: max(var(--sp-2), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--sp-2), env(safe-area-inset-right, 0px));
+}
+
+/* ---------- Home link: bow + game title ---------- */
+.home {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--tap);
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bow {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  color: var(--ribbon);
+}
+
+.title {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-tight);
+}
+
+@media (hover: hover) {
+  .home:hover .title {
+    text-decoration: underline;
+    text-decoration-thickness: .06em;
+    text-underline-offset: .2em;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--ink);
+}
+
+/* ---------- Follower banner / storage warning ---------- */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-2) max(var(--sp-4), env(safe-area-inset-right, 0px)) var(--sp-2) max(var(--sp-4), env(safe-area-inset-left, 0px));
+  border-top: var(--border-w) solid var(--line);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+
+.notice[data-tone="info"] {
+  background-color: var(--surface-2);
+}
+
+/* The ribbon edge is decoration; the text itself says what is wrong. */
+.notice[data-tone="warn"] {
+  border-left: .25rem solid var(--ribbon);
+  background-color: var(--surface);
+}
+
+.noticeText {
+  display: inline-flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-weight: 550;
+}
+
+.noticeText > svg {
+  flex-shrink: 0;
+}

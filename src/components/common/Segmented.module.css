@@ -1,0 +1,68 @@
+.group {
+  display: flex;
+  width: 100%;
+  gap: .1875rem;
+  padding: .1875rem;
+  border-radius: var(--r-pill);
+  background-color: var(--surface-2);
+  box-shadow: inset 0 0 0 var(--border-w) var(--line);
+}
+
+.option {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(var(--tap) - .375rem);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  color: var(--ink-muted);
+  font-size: var(--fs-md);
+  font-weight: 550;
+  text-align: center;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+
+/* The real radio covers the segment so taps and focus land on it. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.text {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.option[data-checked] {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: var(--shadow-1), inset 0 0 0 max(1.5px, var(--border-w)) var(--pine);
+}
+
+@media (hover: hover) {
+  .option:not([data-checked], [data-disabled]):hover { color: var(--ink); }
+}
+
+.option[data-disabled] { cursor: not-allowed; opacity: .5; }
+
+.option:has(.input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

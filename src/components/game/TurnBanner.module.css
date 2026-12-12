@@ -1,0 +1,106 @@
+/* §5.5 TurnBanner: pine-deep surface, banner ink, 3px ribbon bottom edge with a 16px bow. */
+.banner {
+  position: relative;
+  background-color: var(--pine-deep);
+  color: var(--banner-ink);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + 3px);
+  padding-left: max(var(--sp-4), env(safe-area-inset-left));
+  padding-right: max(var(--sp-4), env(safe-area-inset-right));
+}
+
+.inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .125rem;
+}
+
+/* The drama line. Reserved height, so the name never jumps when it appears. */
+.overline {
+  min-height: calc(var(--fs-sm) * 1.4);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .02em;
+  color: var(--banner-gold);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.015em;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  color: var(--banner-ink);
+  text-wrap: balance;
+}
+.name[data-long] { font-size: var(--fs-xl); }
+
+.hint {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-md);
+  line-height: 1.35;
+  color: var(--banner-ink);
+}
+
+.meta {
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--banner-ink);
+  opacity: .92;
+}
+
+.right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+
+/* Ribbon edge and bow. */
+.ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background-color: var(--ribbon);
+  pointer-events: none;
+}
+
+.bow {
+  position: absolute;
+  left: 50%;
+  bottom: -.5rem;
+  width: 1.6rem;
+  height: 1rem;
+  transform: translateX(-50%);
+  overflow: visible;
+}
+.bowLoop, .bowTail { fill: var(--ribbon); stroke: var(--ribbon-shade); stroke-width: 1; stroke-linejoin: round; }
+.bowKnot { fill: var(--ribbon-shade); }
+
+/* Compact on short phones: keep the name line, trim the padding. */
+@media (max-height: 40rem) {
+  .banner { padding-top: var(--sp-2); padding-bottom: calc(var(--sp-3) + 3px); }
+  .hint { margin-top: 0; }
+}
+
+/* ---------- TV / Presenter ---------- */
+.banner[data-size="tv"] {
+  padding: var(--sp-4) var(--sp-6) calc(var(--sp-5) + 3px);
+}
+.banner[data-size="tv"] .inner { max-width: none; }
+.banner[data-size="tv"] .overline { font-size: var(--fs-md); min-height: calc(var(--fs-md) * 1.4); }
+.banner[data-size="tv"] .hint { font-size: var(--fs-lg); }
+.banner[data-size="tv"] .meta { font-size: var(--fs-md); }

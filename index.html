@@ -2,9 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Run a white elephant gift swap: turns, steals, frozen gifts and the final swap, all on one screen." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FBF7F0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111A17" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>app</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>White Elephant</title>
+    <script>
+      // Apply saved theme / motion prefs before first paint (prefs.ts keeps them in sync afterwards).
+      try {
+        var p = JSON.parse(localStorage.getItem('whiteElephant:prefs') || '{}') || {};
+        var r = document.documentElement;
+        if (p.themeMode === 'light' || p.themeMode === 'dark') r.setAttribute('data-theme', p.themeMode);
+        if (p.motion === 'reduce' || p.motion === 'full') r.setAttribute('data-motion', p.motion);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

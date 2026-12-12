@@ -1,0 +1,94 @@
+:root {
+  color-scheme: light dark;
+  --bg:#FBF7F0; --surface:#FFFDF8; --surface-2:#F2EBDF;
+  --ink:#2B2420; --ink-muted:#6A5D54; --line:#E2D7C6; --line-strong:#CBBBA4;
+  --pine:#2E5E4E; --pine-deep:#1F4237; --on-pine:#FFFDF8;
+  --berry:#A3363B; --on-berry:#FFFDF8; --ribbon:#B8434A; --ribbon-shade:#8E2F35;
+  --gold:#C9973F; /* decoration only (2.59:1) — never an indicator */
+  --gold-ink:#7A5A1E; --copper:#9A4F22;
+  --frost:#EAF1F4; --frost-ink:#3D6178; --frost-line:#6C93AA;
+  --wax:#8E2A31; --wax-hi:#B5434A; --wax-ink:#FFF4E6; --wax-rim:transparent;
+  --banner-ink:#FFFDF8; --banner-gold:#E6BE6E;
+  --focus:#2E5E4E;
+  --actor-bar:var(--pine);
+  --notch-fill:var(--ink); --notch-empty:var(--ink-muted); --notch-last:var(--berry);
+  --avatar-1:#DCE8E2; --avatar-2:#F2DEDC; --avatar-3:#F1E6CE; --avatar-4:#DDE8EE; --avatar-5:#E7DDE8; --avatar-6:#EDE4D6;
+
+  --font-display:"Fraunces Variable","Fraunces",ui-serif,Georgia,serif;
+  --font-ui:"Inter Variable","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --fs-xs:.75rem; --fs-sm:.875rem; --fs-md:1.0625rem; --fs-lg:1.25rem;
+  --fs-xl:clamp(1.5rem,1.2rem + 1.5vw,2rem);
+  --fs-display:clamp(2rem,1.4rem + 3vw,3.5rem);
+  --lh-tight:1.1; --lh-body:1.5;
+
+  --r-sm:.5rem; --r-md:.875rem; --r-lg:1.375rem; --r-pill:999px;
+  --sp-1:.25rem; --sp-2:.5rem; --sp-3:.75rem; --sp-4:1rem; --sp-5:1.5rem; --sp-6:2rem; --sp-7:3rem;
+  --tap:3rem;
+  --avatar:1.5rem; --seal:2.5rem; --ribbon-w:.625rem; --notch-w:.5rem; --notch-h:.875rem;
+
+  --shadow-1:0 1px 2px rgb(43 36 32/.06),0 2px 6px rgb(43 36 32/.05);
+  --shadow-2:0 2px 4px rgb(43 36 32/.06),0 8px 24px rgb(43 36 32/.08);
+  --shadow-lift:0 6px 12px rgb(43 36 32/.08),0 18px 40px rgb(43 36 32/.12);
+  --scrim:rgb(17 26 23/.45);
+
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-in-out:cubic-bezier(.65,0,.35,1);
+  --dur-1:120ms; --dur-2:200ms; --dur-3:320ms; --dur-4:520ms;
+
+  --grain-opacity:.05; --border-w:1px;
+}
+/* Dark: written twice (system + explicit). Keep the two blocks identical. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#111A17; --surface:#18241F; --surface-2:#21302A;
+  --ink:#F4EEE4; --ink-muted:#B9AE9F; --line:#2C3D36; --line-strong:#3F554B;
+  --pine:#86C0A9; --pine-deep:#1E4A3D; --on-pine:#111A17;
+  --berry:#EE8A80; --on-berry:#111A17; --ribbon:#D46A66; --ribbon-shade:#A84A4C;
+  --gold:#E6BE6E; --gold-ink:#E6BE6E; --copper:#E59A6A;
+  --frost:#22394A; --frost-ink:#A6CBE0; --frost-line:#6E9BB5;
+  --wax:#B5434A; --wax-hi:#D0605F; --wax-rim:#FFF4E6;
+  --focus:#E6BE6E; --actor-bar:var(--banner-gold);
+  --avatar-1:#2A3B34; --avatar-2:#3A2C2D; --avatar-3:#3A3426; --avatar-4:#26343B; --avatar-5:#342B36; --avatar-6:#35302A;
+  --shadow-1:0 1px 2px rgb(0 0 0/.4); --shadow-2:0 4px 16px rgb(0 0 0/.45); --shadow-lift:0 12px 36px rgb(0 0 0/.55);
+  --grain-opacity:.035;
+} }
+:root[data-theme="dark"] { /* identical copy of the block above */
+  --bg:#111A17; --surface:#18241F; --surface-2:#21302A;
+  --ink:#F4EEE4; --ink-muted:#B9AE9F; --line:#2C3D36; --line-strong:#3F554B;
+  --pine:#86C0A9; --pine-deep:#1E4A3D; --on-pine:#111A17;
+  --berry:#EE8A80; --on-berry:#111A17; --ribbon:#D46A66; --ribbon-shade:#A84A4C;
+  --gold:#E6BE6E; --gold-ink:#E6BE6E; --copper:#E59A6A;
+  --frost:#22394A; --frost-ink:#A6CBE0; --frost-line:#6E9BB5;
+  --wax:#B5434A; --wax-hi:#D0605F; --wax-rim:#FFF4E6;
+  --focus:#E6BE6E; --actor-bar:var(--banner-gold);
+  --avatar-1:#2A3B34; --avatar-2:#3A2C2D; --avatar-3:#3A3426; --avatar-4:#26343B; --avatar-5:#342B36; --avatar-6:#35302A;
+  --shadow-1:0 1px 2px rgb(0 0 0/.4); --shadow-2:0 4px 16px rgb(0 0 0/.45); --shadow-lift:0 12px 36px rgb(0 0 0/.55);
+  --grain-opacity:.035;
+}
+
+[data-surface="dark"] { --focus: var(--banner-gold); }
+[data-surface="inverse"] { --focus: var(--bg); }
+
+:root[data-display="tv"] {
+  font-size:150%; --grain-opacity:0; --border-w:2px;
+  --bg:#0C1210; --surface:#141E1A; --surface-2:#1C2A24;
+  --ink:#FFF8EC; --ink-muted:#E8DFD0; --line:#5A7468; --line-strong:#5A7468;
+  --pine:#86C0A9; --pine-deep:#1E4A3D; --on-pine:#0C1210; --berry:#EE8A80; --on-berry:#0C1210; --ribbon:#D46A66;
+  --gold:#E6BE6E; --gold-ink:#E6BE6E; --copper:#E59A6A;
+  --frost:#22394A; --frost-ink:#A6CBE0; --frost-line:#6E9BB5;
+  --wax:#B5434A; --wax-hi:#D0605F; --wax-rim:#FFF4E6;
+  --focus:#E6BE6E; --actor-bar:var(--banner-gold);
+  --avatar:2rem;
+}
+:root[data-display="tv"][data-density="cozy"]    { font-size:130%; }
+:root[data-display="tv"][data-density="compact"] { font-size:115%; }
+/* Projector: light palette, heavier ink and borders */
+:root[data-display="tv"][data-tv-screen="light"] {
+  --bg:#FBF7F0; --surface:#FFFDF8; --surface-2:#F2EBDF;
+  --ink:#1A1512; --ink-muted:#4F443C; --line:#8C7B66; --line-strong:#6A5D54;
+  --pine:#2E5E4E; --pine-deep:#1F4237; --on-pine:#FFFDF8; --berry:#A3363B; --on-berry:#FFFDF8; --ribbon:#B8434A;
+  --gold-ink:#7A5A1E; --copper:#9A4F22;
+  --frost:#EAF1F4; --frost-ink:#3D6178; --frost-line:#6C93AA;
+  --wax:#8E2A31; --wax-hi:#B5434A; --wax-rim:transparent;
+  --focus:#2E5E4E; --actor-bar:var(--pine);
+}

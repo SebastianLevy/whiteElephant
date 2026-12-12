@@ -1,0 +1,78 @@
+.bar {
+  z-index: 5;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+/* Phone: sticky to the bottom, above the home indicator. */
+.bar[data-layout="bar"] {
+  position: sticky;
+  bottom: 0;
+  padding: var(--sp-2) var(--sp-3) max(var(--sp-2), env(safe-area-inset-bottom));
+  padding-left: max(var(--sp-3), env(safe-area-inset-left));
+  padding-right: max(var(--sp-3), env(safe-area-inset-right));
+  background-color: var(--bg);
+  border-top: var(--border-w) solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+
+/* Wide: a toolbar right under the banner. */
+.bar[data-layout="toolbar"] {
+  padding: var(--sp-2) var(--sp-4);
+  background-color: var(--surface);
+  border-bottom: var(--border-w) solid var(--line);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: var(--sp-2);
+}
+
+.primary { flex: 1.4 1 0; min-width: 0; }
+.secondary { flex: 1 1 0; min-width: 0; }
+
+.bar[data-layout="toolbar"] .main { justify-content: center; }
+.bar[data-layout="toolbar"] .primary,
+.bar[data-layout="toolbar"] .secondary { flex: 0 1 16rem; }
+
+.keepLabel {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo { flex-shrink: 0; }
+
+/* Presenter on a mouse: the bar fades away after 4s idle; it stays while focused. */
+.bar[data-idle]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Narrow phones (360px): keep both actions on one line, labels first, icons go. */
+@media (max-width: 30rem) {
+  .bar[data-layout="bar"] .primary,
+  .bar[data-layout="bar"] .secondary {
+    padding-inline: var(--sp-3);
+    gap: var(--sp-2);
+    font-size: var(--fs-md);
+  }
+}
+@media (max-width: 25rem) {
+  .bar[data-layout="bar"] .secondary svg { display: none; }
+}
+@media (max-width: 22.5rem) {
+  .bar[data-layout="bar"] { padding-inline: var(--sp-2); }
+  .bar[data-layout="bar"] .primary svg { display: none; }
+  .inner { gap: var(--sp-1); }
+}

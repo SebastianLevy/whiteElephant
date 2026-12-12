@@ -1,0 +1,143 @@
+.screen {
+  min-height: 100dvh;
+}
+
+.content {
+  display: grid;
+  gap: var(--sp-5);
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+  padding-left: max(var(--sp-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--sp-4), env(safe-area-inset-right, 0px));
+}
+
+.header {
+  display: grid;
+  gap: var(--sp-1);
+  text-align: center;
+}
+
+.overline {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.heading {
+  font-size: var(--fs-xl);
+}
+
+.stage {
+  display: grid;
+  gap: var(--sp-5);
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- First up: lands last and largest ---------- */
+.first {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-5) var(--sp-4);
+  border-radius: var(--r-lg);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-2), inset 0 .1875rem 0 var(--ribbon);
+  text-align: center;
+  visibility: hidden;
+}
+
+.first[data-shown] {
+  visibility: visible;
+  animation: land var(--dur-4) var(--ease-spring) both;
+}
+
+.firstLabel {
+  color: var(--ink-muted);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.firstName {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Everyone after #1 ---------- */
+.list {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 40rem;
+}
+
+@media (min-width: 600px) {
+  .list[data-columns] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--sp-4);
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-4);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  visibility: hidden;
+  transform-origin: 50% 0;
+}
+
+.item[data-shown] {
+  visibility: visible;
+  animation: flipIn var(--dur-3) var(--ease-out) both;
+}
+
+.number {
+  flex-shrink: 0;
+  min-width: 1.75rem;
+  color: var(--ink-muted);
+  font-weight: 650;
+  text-align: right;
+}
+
+.name {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+/* ---------- Actions ---------- */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.reason {
+  margin-top: calc(-1 * var(--sp-3));
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+@keyframes flipIn {
+  from { opacity: 0; transform: rotateX(-75deg) translateY(-.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes land {
+  0% { opacity: 0; transform: scale(1.25); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}

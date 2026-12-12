@@ -1,0 +1,63 @@
+/*
+ * Global utility classes. Owned by C. Keep this list short; component styling belongs in CSS Modules.
+ *
+ *   .visually-hidden   hidden on screen, read by assistive tech
+ *   .tnum              tabular figures for counters and timers
+ *   .flash-ring        one 3px --focus ring that fades in, holds, fades out (600ms, no repeat)
+ *   .font-display      Fraunces at display sizes, WONK on (only at --fs-display)
+ *   .gift-name         Fraunces for gift and banner names: "SOFT" 50, "WONK" 0
+ *   .truncate          single line with ellipsis (parent needs min-width: 0 in flex rows)
+ *   .clamp-2           two-line clamp
+ */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.tnum { font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
+
+.flash-ring {
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+  animation: flashRing 600ms linear 1 both;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.015em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.gift-name {
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+  letter-spacing: -0.005em;
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

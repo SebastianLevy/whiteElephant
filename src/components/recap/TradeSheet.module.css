@@ -1,0 +1,46 @@
+.form {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.intro {
+  color: var(--ink-muted);
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.label {
+  font-weight: 650;
+}
+
+.preview {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background-color: var(--surface-2);
+  line-height: 1.45;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+}
+
+.error {
+  color: var(--berry);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 599.98px) {
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}

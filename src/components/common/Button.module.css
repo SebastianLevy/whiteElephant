@@ -1,0 +1,110 @@
+.button {
+  --btn-bg: var(--surface);
+  --btn-ink: var(--ink);
+  --btn-border: transparent;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--sp-2) var(--sp-4);
+  border: max(1.5px, var(--border-w)) solid var(--btn-border);
+  border-radius: var(--r-pill);
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .005em;
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out),
+    opacity var(--dur-2) var(--ease-out);
+}
+
+/* Hover: a currentColor veil faded in on a pseudo-element (hover-capable pointers only). */
+.button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * max(1.5px, var(--border-w)));
+  z-index: -1;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .button:hover:not(:disabled, [aria-disabled="true"])::before { opacity: .08; }
+}
+
+.button:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.98); }
+.button:active:not(:disabled, [aria-disabled="true"])::before { opacity: .12; }
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Sizes ---------- */
+.button[data-size="lg"] {
+  min-height: 3.5rem;
+  padding: var(--sp-3) var(--sp-5);
+  font-size: var(--fs-lg);
+  gap: var(--sp-3);
+}
+
+/* ---------- Variants ---------- */
+.button[data-variant="primary"] {
+  --btn-bg: var(--pine);
+  --btn-ink: var(--on-pine);
+  box-shadow: var(--shadow-1);
+}
+.button[data-variant="primary"]::before { background-color: var(--on-pine); }
+
+.button[data-variant="secondary"] {
+  --btn-bg: var(--surface);
+  --btn-ink: var(--pine);
+  --btn-border: var(--pine);
+}
+
+/* Steal: the room's favourite button. Berry with a ribbon stripe down the leading edge. */
+.button[data-variant="steal"] {
+  --btn-bg: var(--berry);
+  --btn-ink: var(--on-berry);
+  box-shadow: var(--shadow-1), inset .3rem 0 0 var(--ribbon-shade);
+}
+.button[data-variant="steal"]::before { background-color: var(--on-berry); }
+
+.button[data-variant="ghost"] {
+  --btn-bg: transparent;
+  --btn-ink: var(--ink);
+}
+
+.button[data-variant="danger"] {
+  --btn-bg: var(--surface);
+  --btn-ink: var(--berry);
+  --btn-border: var(--berry);
+}
+
+/* ---------- Disabled ---------- */
+.button:disabled {
+  opacity: .45;
+  box-shadow: none;
+}
+
+/* Disabled with a reason: still focusable and clickable; reads as unavailable. */
+.button[aria-disabled="true"] {
+  --btn-bg: var(--surface-2);
+  --btn-ink: var(--ink-muted);
+  --btn-border: transparent;
+  box-shadow: none;
+}

@@ -1,0 +1,24 @@
+/* App shell: header, then the routed screen filling the rest of the viewport. */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* <main> takes focus programmatically after a route change; it is not a control. */
+.main:focus {
+  outline: none;
+}
+
+/* Screens size themselves to the viewport on their own; under the header they fill what's left instead. */
+.app .main > * {
+  flex: 1 0 auto;
+  min-height: 0;
+}

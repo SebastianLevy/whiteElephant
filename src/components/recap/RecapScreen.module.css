@@ -1,0 +1,83 @@
+.recap {
+  display: grid;
+  gap: var(--sp-6);
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: var(--sp-5) var(--sp-4) calc(var(--sp-7) + env(safe-area-inset-bottom));
+}
+
+/* ---------- Header ---------- */
+.hero {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+}
+
+.bow {
+  display: grid;
+  place-items: center;
+  color: var(--ribbon);
+}
+
+.title {
+  margin-top: calc(-1 * var(--sp-2));
+}
+
+.meta {
+  color: var(--ink-muted);
+  font-size: var(--fs-lg);
+  line-height: 1.35;
+}
+
+.meta :global(.gift-name) {
+  color: var(--ink);
+}
+
+.hero > :last-child {
+  margin-top: var(--sp-2);
+}
+
+/* ---------- Body ---------- */
+.columns {
+  display: grid;
+  gap: var(--sp-6);
+  align-items: start;
+}
+
+.main,
+.side {
+  display: grid;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.timeline {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .recap {
+    padding-top: var(--sp-6);
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--sp-7);
+  }
+}
+
+/* ---------- Other actions ---------- */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  padding-top: var(--sp-5);
+  border-top: var(--border-w) solid var(--line);
+}
+
+@media (max-width: 599.98px) {
+  .more > * {
+    flex: 1 1 100%;
+  }
+}

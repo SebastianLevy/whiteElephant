@@ -1,0 +1,197 @@
+/* ---------- Collapsed summary ---------- */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: .125rem;
+  min-width: 0;
+  padding-block: var(--sp-1);
+}
+
+.summaryPreset {
+  font-weight: 650;
+}
+
+.summaryRules {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+/* ---------- Body ---------- */
+.panel {
+  display: grid;
+  gap: var(--sp-5);
+  padding-top: var(--sp-2);
+}
+
+.group {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.groupTitle {
+  margin: 0;
+  padding: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+}
+
+.field,
+.textField {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.fieldLabel {
+  font-size: var(--fs-md);
+  line-height: 1.35;
+}
+
+.fieldLabel[data-disabled] {
+  color: var(--ink-muted);
+}
+
+.help,
+.example {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.example {
+  padding-left: var(--sp-3);
+  border-left: .1875rem solid var(--ribbon);
+  color: var(--ink);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background-color: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.note > svg {
+  flex-shrink: 0;
+  margin-top: .0625rem;
+  color: var(--ink-muted);
+}
+
+.note[data-tone="warn"] {
+  border-left: .25rem solid var(--copper);
+}
+
+.note[data-tone="warn"] > svg {
+  color: var(--copper);
+}
+
+/* ---------- Preset radio cards ---------- */
+.presets {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.presets > legend {
+  margin-bottom: var(--sp-3);
+}
+
+.presetList {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.presetCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);
+  border: max(1.5px, var(--border-w)) solid var(--line-strong);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .presetCard:not([data-disabled]):hover {
+    background-color: var(--surface-2);
+  }
+}
+
+.presetCard[data-checked] {
+  border-color: var(--pine);
+  box-shadow: inset 0 0 0 1px var(--pine);
+}
+
+.presetCard[data-disabled] {
+  cursor: not-allowed;
+}
+
+.presetCard[data-disabled]:not([data-checked]) .presetText {
+  opacity: .6;
+}
+
+/* The radio is visually replaced by the check mark; it stays focusable. */
+.presetInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.presetCard:has(.presetInput:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.presetText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.presetLabel {
+  font-weight: 650;
+}
+
+.presetBlurb {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.presetMark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: max(1.5px, var(--border-w)) solid var(--ink-muted);
+  border-radius: 50%;
+  color: transparent;
+  transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+
+.presetCard[data-checked] .presetMark {
+  border-color: var(--pine);
+  background-color: var(--pine);
+  color: var(--on-pine);
+}

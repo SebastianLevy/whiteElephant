@@ -1,0 +1,81 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.content {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--sp-6);
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  padding-left: max(var(--sp-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--sp-4), env(safe-area-inset-right, 0px));
+}
+
+.intro {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.overline {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.heading {
+  font-size: var(--fs-xl);
+}
+
+.titleField {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+
+.titleLabel {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.titleInput {
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-variation-settings: "SOFT" 50, "WONK" 0;
+}
+
+.section {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-w) solid var(--line);
+  font-size: var(--fs-lg);
+}
+
+/* A small ribbon-red numeral: the page's one festive note. */
+.step {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: var(--berry);
+  color: var(--on-berry);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}

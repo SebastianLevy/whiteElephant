@@ -1,0 +1,47 @@
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  color: var(--ink-muted);
+}
+
+.notches {
+  display: inline-flex;
+  align-items: center;
+  gap: .1875rem;
+  flex-shrink: 0;
+}
+
+.notch {
+  display: block;
+  width: var(--notch-w);
+  height: var(--notch-h);
+  border-radius: .125rem;
+  transform: skewX(-8deg);
+}
+.notch[data-state="filled"] { background-color: var(--notch-fill); }
+.notch[data-state="last"] { background-color: var(--notch-last); }
+.notch[data-state="empty"] {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--notch-empty);
+}
+
+.times {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.caption {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meter[data-compact] .notches { gap: .125rem; }
+.meter[data-compact] .notch { width: calc(var(--notch-w) * .8); height: calc(var(--notch-h) * .8); }

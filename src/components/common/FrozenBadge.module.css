@@ -1,0 +1,21 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+  flex-shrink: 0;
+  padding: .125rem var(--sp-2) .125rem .4375rem;
+  border: max(1.5px, var(--border-w)) solid var(--frost-line);
+  border-radius: var(--r-pill);
+  background-color: var(--frost);
+  color: var(--frost-ink);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+.badge[data-size="tv"] {
+  padding: .1875rem var(--sp-3) .1875rem var(--sp-2);
+  letter-spacing: .08em;
+}

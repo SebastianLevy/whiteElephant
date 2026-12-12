@@ -1,0 +1,31 @@
+/* Lives on the dark banner: banner ink, banner gold at zero (§6.2 verified pairs). */
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  min-width: 5.5rem;
+  padding: 0 var(--sp-3);
+  border: max(1.5px, var(--border-w)) solid currentColor;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--banner-ink);
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+button.timer { cursor: pointer; }
+button.timer:active { transform: scale(.98); }
+
+.timer[data-paused] { border-style: dashed; }
+.timer[data-done] { color: var(--banner-gold); }
+
+.paused {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.timer[data-size="tv"] { font-size: var(--fs-xl); padding: 0 var(--sp-4); }

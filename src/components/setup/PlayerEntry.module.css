@@ -1,0 +1,71 @@
+.entry {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.singleForm {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.singleRow {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-left: .25rem solid var(--berry);
+  border-radius: var(--r-sm);
+  background-color: var(--surface-2);
+}
+
+.noteText {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.noteAction {
+  flex-shrink: 0;
+  color: var(--pine);
+}
+
+.pasteSummary {
+  font-weight: 600;
+}
+
+.paste {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.pasteLabel {
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+.textarea {
+  min-height: 7rem;
+}
+
+.pasteButton {
+  justify-self: start;
+}

@@ -1,0 +1,126 @@
+/*
+ * Motion (SPEC §6.3). Owned by C.
+ *
+ * Keyframes are global. CSS Modules rename animation names they don't define, so components should
+ * apply motion through the global `.anim-*` classes below (className="anim-rise-in"), not by naming
+ * these keyframes in a .module.css file. The classes also carry the reduced-motion fallbacks.
+ *
+ *   .anim-stamp        wax seal lands (320ms spring)
+ *   .anim-frost-in     frost wash (520ms)
+ *   .anim-pop-notch    steal-meter notch pop (spring)
+ *   .anim-rise-in      new content rises in (320ms)
+ *   .anim-ribbon-off   ribbon/lid lifts away (≤600ms, ends invisible)
+ *   .anim-banner-slide banner overline slides in 12px + fades (320ms)
+ *   .flash-ring        (utilities.css) the reduced-motion stand-in for FLIP: one 600ms ring, no repeat
+ *
+ * Reduced motion comes from the OS (unless prefs.motion = 'full' sets data-motion="full") or from
+ * data-motion="reduce" on <html>. Under it, every transition becomes an opacity fade ≤ 120ms and the
+ * .anim-* classes become a plain fade.
+ */
+
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-14deg); }
+  55% { opacity: 1; }
+  70% { transform: scale(.92) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes frostIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popNotch {
+  0% { transform: scale(.3); }
+  60% { transform: scale(1.3); }
+  100% { transform: none; }
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ribbonOff {
+  0% { opacity: 1; transform: none; }
+  40% { opacity: 1; transform: translateY(-.25rem) rotate(-3deg); }
+  100% { opacity: 0; transform: translateY(-1.25rem) rotate(-8deg) scale(1.06); }
+}
+
+@keyframes flashRing {
+  0% { outline-color: transparent; }
+  20%, 70% { outline-color: var(--focus); }
+  100% { outline-color: transparent; }
+}
+
+@keyframes bannerSlide {
+  from { opacity: 0; transform: translateY(.75rem); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced-motion stand-ins. */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.anim-stamp { animation: stamp var(--dur-3) var(--ease-spring) both; }
+.anim-frost-in { animation: frostIn var(--dur-4) var(--ease-out) both; }
+.anim-pop-notch { animation: popNotch var(--dur-3) var(--ease-spring) both; }
+.anim-rise-in { animation: riseIn var(--dur-3) var(--ease-out) both; }
+.anim-ribbon-off { animation: ribbonOff 560ms var(--ease-in-out) both; }
+.anim-banner-slide { animation: bannerSlide var(--dur-3) var(--ease-out) both; }
+
+/* ---------- Reduced motion: explicit preference ---------- */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  transition-property: opacity !important;
+  transition-duration: var(--dur-1) !important;
+  transition-delay: 0s !important;
+  animation-duration: var(--dur-1) !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion="reduce"] :is(.anim-stamp, .anim-frost-in, .anim-pop-notch, .anim-rise-in, .anim-banner-slide) {
+  animation-name: fadeIn !important;
+  animation-timing-function: linear !important;
+}
+:root[data-motion="reduce"] .anim-ribbon-off {
+  animation-name: fadeOut !important;
+  animation-timing-function: linear !important;
+}
+:root[data-motion="reduce"] .flash-ring {
+  animation-duration: 600ms !important;
+}
+
+/* ---------- Reduced motion: OS setting (unless the user chose full motion) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    transition-property: opacity !important;
+    transition-duration: var(--dur-1) !important;
+    transition-delay: 0s !important;
+    animation-duration: var(--dur-1) !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  :root:not([data-motion="full"]) :is(.anim-stamp, .anim-frost-in, .anim-pop-notch, .anim-rise-in, .anim-banner-slide) {
+    animation-name: fadeIn !important;
+    animation-timing-function: linear !important;
+  }
+  :root:not([data-motion="full"]) .anim-ribbon-off {
+    animation-name: fadeOut !important;
+    animation-timing-function: linear !important;
+  }
+  :root:not([data-motion="full"]) .flash-ring {
+    animation-duration: 600ms !important;
+  }
+}

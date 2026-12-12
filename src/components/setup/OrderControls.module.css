@@ -1,0 +1,25 @@
+.controls {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.buttons > * {
+  flex: 1 1 9rem;
+}
+
+.caption {
+  color: var(--ink-muted);
+  font-size: var(--fs-sm);
+}
+
+.caption[data-tone="done"] {
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}

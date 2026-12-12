@@ -1,0 +1,68 @@
+.body {
+  display: grid;
+  gap: var(--sp-5);
+}
+
+.section {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.sectionTitle {
+  font-size: var(--fs-lg);
+}
+
+.choice {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.choiceTitle {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.toggles {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.note {
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+.warning {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background-color: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--berry);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.follower {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background-color: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+.follower > p { flex: 1 1 12rem; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.rulesList {
+  display: grid;
+  gap: var(--sp-1);
+  padding-left: 1.1rem;
+}

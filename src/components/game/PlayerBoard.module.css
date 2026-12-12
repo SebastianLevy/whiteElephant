@@ -1,0 +1,195 @@
+.board {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem auto minmax(0, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  min-height: 3.5rem;
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
+  border-radius: var(--r-md);
+  scroll-margin: 9rem 0 6rem;
+}
+
+/* Narrow phones: the gift drops under the name so neither gets squeezed. */
+@media (max-width: 26rem) {
+  .row {
+    grid-template-columns: 1.5rem auto minmax(0, 1fr);
+    grid-template-areas: "pos av who" ". . gift";
+    row-gap: var(--sp-1);
+    padding-block: var(--sp-2);
+  }
+  .pos { grid-area: pos; }
+  .row > :nth-child(2) { grid-area: av; }
+  .who { grid-area: who; }
+  .gift { grid-area: gift; justify-self: start; }
+}
+
+.pos {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  margin-top: .125rem;
+}
+
+.upNow, .turnTag, .offLimits {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.upNow { color: var(--pine); }
+.turnTag { color: var(--ink-muted); }
+.offLimits { color: var(--ink-muted); }
+
+.gift {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.chipWrap {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.chipWrap[data-dimmed] { opacity: .7; }
+
+.waiting {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 var(--sp-3);
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.left {
+  font-size: var(--fs-sm);
+  font-style: italic;
+  color: var(--ink-muted);
+  text-align: right;
+}
+
+/* ---------- Statuses ---------- */
+.row[data-status="actor"] {
+  background-color: var(--surface-2);
+  box-shadow: inset 4px 0 0 var(--actor-bar);
+}
+.row[data-status="actor"] .name { font-weight: 700; }
+.row[data-status="actor"] .waiting { border-color: var(--pine); color: var(--ink); }
+
+.row[data-status="left"] .name,
+.row[data-status="left"] .pos { color: var(--ink-muted); }
+.row[data-status="left"] > :nth-child(2) { opacity: .6; }
+
+/* ---------- TV ---------- */
+/* Column-major, so turn order reads down the first column, then the next. */
+.board[data-size="tv"] {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--tv-rows, 10), auto);
+  align-content: start;
+  gap: var(--sp-2) var(--sp-5);
+}
+.board[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.board[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.board[data-size="tv"] .row {
+  grid-template-columns: 1.75rem auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: none;
+  min-height: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-w) solid var(--line-strong);
+  background-color: var(--surface);
+}
+.board[data-size="tv"] .pos,
+.board[data-size="tv"] .row > :nth-child(2),
+.board[data-size="tv"] .who,
+.board[data-size="tv"] .gift { grid-area: auto; justify-self: stretch; }
+.board[data-size="tv"] .name { font-size: var(--fs-lg); }
+.board[data-size="tv"] .upNow { color: var(--banner-gold); letter-spacing: .08em; }
+.board[data-size="tv"] .row[data-status="actor"] {
+  background-color: var(--surface-2);
+  box-shadow: inset 6px 0 0 var(--actor-bar);
+}
+.board[data-size="tv"] .gift { justify-content: flex-start; }
+
+.tvGift {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: .125rem;
+  min-width: 0;
+  padding: .125rem var(--sp-2);
+  border-radius: var(--r-sm);
+}
+/* Dimmed: only the decoration fades; the gift name keeps full contrast (§5.6). */
+.tvGift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 3px 0 0 var(--ribbon);
+}
+.tvGift[data-frozen]::before {
+  background-color: var(--frost);
+  box-shadow: inset 0 0 0 max(1.5px, var(--border-w)) var(--frost-line);
+}
+.tvGift[data-dimmed]::before { opacity: .55; }
+.tvGift[data-dimmed] .tvGiftMeta { opacity: .55; }
+.tvGift[data-dimmed][data-frozen] .tvGiftMeta { opacity: 1; }
+
+.tvGiftName {
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tvGiftMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Presenter mode on a small screen: one column rather than squeezed TV columns. */
+@media (max-width: 899.98px) {
+  .board[data-size="tv"] {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}

@@ -1,0 +1,136 @@
+.detail {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.status {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.holder {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.meterRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.take { width: 100%; }
+
+.reason {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background-color: var(--surface-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.trade {
+  display: grid;
+  gap: var(--sp-2);
+  justify-items: start;
+}
+
+.tradeList {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tradeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .tradeRow:hover { background-color: var(--surface-2); }
+}
+
+.tradeHolder {
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+.section {
+  display: grid;
+  gap: var(--sp-3);
+}
+
+.sectionTitle {
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--ink-muted);
+  font-variation-settings: normal;
+}
+
+/* "Opened by Sam · Taken by Priya (1/3) · …" */
+.journey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-md);
+}
+.journey li:not(:last-child)::after {
+  content: "·";
+  padding: 0 var(--sp-2);
+  color: var(--ink-muted);
+}
+
+.field {
+  display: grid;
+  gap: var(--sp-1);
+}
+.field > label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.emojiRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.emojiInput { width: 5rem; flex: 0 0 auto; text-align: center; }
+
+.emojiChip {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--r-sm);
+  background-color: var(--surface);
+  font-size: 1.25rem;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.emojiChip[aria-pressed="true"] {
+  border-color: var(--pine);
+  box-shadow: inset 0 0 0 1.5px var(--pine);
+}

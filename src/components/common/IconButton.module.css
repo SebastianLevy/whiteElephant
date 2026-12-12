@@ -1,0 +1,41 @@
+.iconButton {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: inherit;
+  touch-action: manipulation;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.iconButton::before {
+  content: "";
+  position: absolute;
+  inset: .25rem;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .iconButton:hover:not(:disabled, [aria-disabled="true"])::before { opacity: .08; }
+}
+
+.iconButton:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.94); }
+.iconButton:active:not(:disabled, [aria-disabled="true"])::before { opacity: .12; }
+
+.iconButton[aria-expanded="true"]::before,
+.iconButton[aria-pressed="true"]::before { opacity: .1; }
+
+.iconButton:disabled { opacity: .45; }
+.iconButton[aria-disabled="true"] { color: var(--ink-muted); }

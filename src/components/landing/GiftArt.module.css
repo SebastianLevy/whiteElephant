@@ -1,0 +1,21 @@
+.art {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+  overflow: visible;
+}
+
+.line {
+  stroke: currentColor;
+  stroke-width: 2.25;
+}
+
+.ribbon {
+  stroke: var(--ribbon);
+  stroke-width: 2.25;
+}
+
+.band {
+  fill: var(--ribbon);
+  opacity: .16;
+}
