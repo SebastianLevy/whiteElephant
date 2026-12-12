@@ -62,6 +62,7 @@ describe('singleSwap', () => {
       fromId: 'p3',
       stealCountAfter: 1,
       froze: false,
+      limitAt: 3,
       at: 7,
     });
   });

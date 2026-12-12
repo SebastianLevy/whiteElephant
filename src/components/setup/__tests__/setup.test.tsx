@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_RULES, seededShuffle, type GameEvent, type GameState } from '../../../engine';
@@ -12,6 +12,7 @@ import { memoryStorage } from '../../../test/memoryStorage';
 import { renderWithStore } from '../../../test/renderWithStore';
 import { LandingScreen } from '../../landing/LandingScreen';
 import { OrderReveal } from '../../reveal/OrderReveal';
+import { finalRoundHelp } from '../../game/HouseRulesPanel';
 import { SetupScreen } from '../SetupScreen';
 
 // A fixed seed makes Shuffle (and "Fill the rest randomly") deterministic.
@@ -101,11 +102,11 @@ describe('SetupScreen: players', () => {
     expect(letsGo()).not.toHaveAttribute('aria-disabled');
 
     const ben = rows()[1]!;
-    const toggle = within(ben).getByRole('button', { name: 'Brought a gift' });
+    const toggle = within(ben).getByRole('button', { name: 'Ben brought a gift' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await user.click(toggle);
 
-    expect(within(rows()[1]!).getByRole('button', { name: 'Brought a gift' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(rows()[1]!).getByRole('button', { name: 'Ben brought a gift' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByText('3 players · 2 gifts')).toBeInTheDocument();
     expect(screen.getByText('Add 1 more gift or remove a player.')).toBeInTheDocument();
     expect(letsGo()).toHaveAttribute('aria-disabled', 'true');
@@ -494,5 +495,116 @@ describe('OrderReveal', () => {
     renderWithStore(<OrderReveal />, { store });
     await user.click(screen.getByRole('button', { name: 'Back to the game' }));
     expect(window.location.hash).toBe('#/play');
+  });
+});
+
+// ---------- QA fixes ----------
+
+describe('SetupScreen: a half-finished number draw holds back "Let\'s go" (F4)', () => {
+  it('is aria-disabled with "Finish the number draw (2 of 4 placed)", and a tap starts nothing', async () => {
+    const { user, store } = renderSetup(setup4);
+    await user.click(screen.getByRole('button', { name: 'We drew numbers' }));
+    // Nothing placed yet: nothing to lose.
+    expect(letsGo()).not.toHaveAttribute('aria-disabled');
+    await user.click(screen.getByRole('button', { name: 'Dee' }));
+    await user.click(screen.getByRole('button', { name: 'Cal' }));
+    expect(letsGo()).toHaveAttribute('aria-disabled', 'true');
+    expect(letsGo()).toHaveAccessibleDescription('Finish the number draw (2 of 4 placed)');
+
+    await user.click(letsGo());
+    expect(store.getSnapshot().state.phase).toBe('setup');
+    expect(screen.getByRole('heading', { name: 'Who has #3?' })).toHaveFocus();
+
+    // Finishing the draw frees it, with the drawn order.
+    await user.click(screen.getByRole('button', { name: 'Fill the rest randomly' }));
+    expect(letsGo()).not.toHaveAttribute('aria-disabled');
+    expect(names(store.getSnapshot().state).slice(0, 2)).toEqual(['Dee', 'Cal']);
+  });
+
+  it('Undo last back to zero, or Cancel, frees it again', async () => {
+    const { user } = renderSetup(setup4);
+    await user.click(screen.getByRole('button', { name: 'We drew numbers' }));
+    await user.click(screen.getByRole('button', { name: 'Dee' }));
+    expect(letsGo()).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('button', { name: 'Undo last' }));
+    expect(letsGo()).not.toHaveAttribute('aria-disabled');
+    await user.click(screen.getByRole('button', { name: 'Dee' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(letsGo()).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('NumberDraw: a quick double tap places one person (F29)', () => {
+  it('ignores the second click of a double click (it would land on the chip that slid into place)', async () => {
+    const { user } = renderSetup(setup4);
+    await user.click(screen.getByRole('button', { name: 'We drew numbers' }));
+    const ann = screen.getByRole('button', { name: 'Ann' });
+    fireEvent.click(ann, { detail: 1 });
+    // The chip under the finger is now Ben's.
+    fireEvent.click(screen.getByRole('button', { name: 'Ben' }), { detail: 2 });
+    expect(screen.getByRole('heading', { name: 'Who has #2?' })).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Numbers so far' })).getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('ignores a touch tap right after a placement', async () => {
+    const { user } = renderSetup(setup4);
+    await user.click(screen.getByRole('button', { name: 'We drew numbers' }));
+    const touch = (el: HTMLElement) => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+      Object.defineProperty(e, 'pointerType', { value: 'touch' });
+      fireEvent(el, e);
+    };
+    touch(screen.getByRole('button', { name: 'Ann' }));
+    touch(screen.getByRole('button', { name: 'Ben' }));
+    expect(screen.getByRole('heading', { name: 'Who has #2?' })).toBeInTheDocument();
+  });
+});
+
+describe('PlayerList: removal is announced, toggles have their own names (F39)', () => {
+  it('announces "Removed Ben" with where Undo is', async () => {
+    const { user } = renderSetup(three);
+    const heard: string[] = [];
+    const { subscribeAnnouncements } = await import('../../../hooks/useAnnounce');
+    const off = subscribeAnnouncements((m) => heard.push(m));
+    await user.click(screen.getByRole('button', { name: 'Options for Ben' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    off();
+    expect(heard).toContain('Removed Ben. Undo is in the notification.');
+  });
+
+  it('each gift toggle is named after its player', () => {
+    renderSetup(three);
+    expect(rows().map((r) => within(r).getByRole('button', { name: /brought a gift$/ }).getAttribute('aria-label'))).toEqual([
+      expect.stringMatching(/ brought a gift$/),
+      expect.stringMatching(/ brought a gift$/),
+      expect.stringMatching(/ brought a gift$/),
+    ]);
+    expect(screen.queryAllByRole('button', { name: 'Brought a gift' })).toHaveLength(0);
+  });
+});
+
+describe('HouseRulesPanel: final-round help is worded by turns (F23)', () => {
+  it('says "after everyone\'s had a turn", and what is excluded', () => {
+    expect(finalRoundHelp('singleSwap', 'Ann')).toBe("After everyone's had a turn, Ann gets one swap (not frozen gifts or off-limits players).");
+    expect(finalRoundHelp('singleSwap', 'Ann', false)).toBe("After everyone's had a turn, Ann gets one swap (not off-limits players).");
+    expect(finalRoundHelp('chain', 'Ann')).toMatch(/^After everyone's had a turn, Ann swaps, then whoever lost a gift swaps/);
+    expect(finalRoundHelp('off', 'Ann')).toBe("The game ends after the last person's turn.");
+    for (const r of ['singleSwap', 'chain', 'off'] as const) {
+      expect(finalRoundHelp(r, 'Ann')).not.toMatch(/every gift is open|last gift is opened|with anyone/);
+    }
+  });
+});
+
+describe('LandingScreen: a Past game with an impossible date (F19)', () => {
+  it('lists it as "Date unknown" instead of crashing the page', async () => {
+    const storage = memoryStorage();
+    const old = createGameStore({ storage, channel: null, lock: null, now: () => 1e17 });
+    for (const e of turnStart) old.dispatch(e);
+    old.newGame();
+    old.dispose();
+    const store = createGameStore({ storage, channel: null, lock: null });
+    renderWithStore(<LandingScreen />, { store });
+    const past = screen.getByRole('region', { name: 'Past games' });
+    expect(within(past).getByText('Date unknown')).toBeInTheDocument();
   });
 });

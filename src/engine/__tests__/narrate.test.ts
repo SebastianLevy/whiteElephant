@@ -10,6 +10,7 @@ import {
   narrateMove,
   narrateNext,
   reasonText,
+  stealCountText,
   stealVerb,
   undoLabel,
 } from '../narrate';
@@ -69,6 +70,29 @@ describe('narrateMove', () => {
     expect(say('steal', chaos)).toBe('Ben took Mug from Ann (1×).');
   });
 
+  it('a steal reads against the limit in force when it was made, not after a rule change', () => {
+    const s = play([...setupGame(['Ann', 'Ben', 'Cal']), open('g1', 'Mug'), steal('g1')]);
+    const m = s.moves.at(-1);
+    expect(m).toMatchObject({ kind: 'steal', limitAt: 3 });
+    const tightened = play([{ type: 'SET_RULES', rules: { stealLimit: 1 } }], s);
+    const loosened = play([{ type: 'SET_RULES', rules: { stealLimit: null } }], s);
+    for (const later of [tightened, loosened]) {
+      const past = later.moves.find((x) => x.kind === 'steal');
+      if (!past) throw new Error('no steal');
+      expect(narrateMove(later, past)).toBe('Ben took Mug from Ann (1/3).');
+      expect(stealCountText(later, past)).toBe('1/3');
+    }
+    // Moves recorded with no limit stay "×" after a limit is introduced.
+    const chaos = play([...setupGame(['Ann', 'Ben', 'Cal'], { stealLimit: null }), open('g1', 'Mug'), steal('g1')]);
+    const limited = play([{ type: 'SET_RULES', rules: { stealLimit: 5 } }], chaos);
+    const past = limited.moves.find((x) => x.kind === 'steal');
+    if (!past) throw new Error('no steal');
+    expect(narrateMove(limited, past)).toBe('Ben took Mug from Ann (1×).');
+    // Older records without limitAt fall back to the current rule.
+    const { limitAt: _drop, ...legacy } = past;
+    expect(stealCountText(limited, legacy)).toBe('1/5');
+  });
+
   it('finalSwap / finalKeep / endGame / trade', () => {
     const fin = play(finalRound);
     expect(say('finalSwap', play([{ type: 'FINAL_SWAP', giftId: 'g4' }], fin))).toBe('Ann swapped Mug for Book with Cal.');
@@ -90,7 +114,7 @@ describe('narrateMove', () => {
     expect(say('leave', play([{ type: 'REMOVE_PLAYER', playerId: 'p4' }], opened))).toBe('Dee left the game.');
     expect(say('rules', play([{ type: 'SET_RULES', rules: { stealLimit: 2 } }], s))).toBe('House rules changed: Freezes after 2 steals.');
     expect(say('rules', play([{ type: 'SET_RULES', rules: { finalRound: 'chain', maxTimesRobbed: 1 } }], s))).toBe(
-      'House rules changed: Safe after losing 1 gift · Final swap chain for Ann.',
+      'House rules changed: Safe after losing 1 gift until the final swap · Final swap chain for Ann.',
     );
     expect(say('reorder', play([{ type: 'SET_ORDER', order: ['p3', 'p1', 'p2', 'p4'] }], s))).toBe('New order. Cal goes first.');
   });
@@ -134,10 +158,28 @@ describe('cantStealText', () => {
     expect(cantStealText(play(turnStart))).toBe('Nothing to steal yet. Open one!');
     const capped = play([...setupGame(['Ann', 'Ben', 'Cal'], { maxStealsPerTurn: 1 }), open('g1'), steal('g1')]);
     expect(cantStealText(capped)).toBe("That's 1 steal this turn. Time to open one.");
+    // Blocked only by steal-back / once-per-turn: nothing is frozen or off-limits, so say so neutrally.
     const blocked = play([...turnStart, open('g1'), steal('g1')]);
-    expect(cantStealText(blocked)).toBe("Everything's frozen or off-limits. Open one!");
+    expect(cantStealText(blocked)).toBe('Nothing can be stolen right now. Open one!');
     expect(cantStealText(play([...turnStart, open('g1')]))).toBeNull();
     expect(cantStealText(play(setup4))).toBeNull();
+  });
+
+  it('names the real reason when everything is blocked', () => {
+    const s4 = play([
+      ...setupGame(['Ann', 'Ben', 'Cal', 'Dee'], { stealLimit: 1 }),
+      open('g1'), // Ann
+      steal('g1'), // Ben takes g1 (now frozen); Ann's move
+      open('g2'),
+      steal('g2'), // Cal takes g2 (now frozen); Ann's move
+      open('g3'), // Dee is up: g1, g2 frozen; g3 (Ann's) is not
+    ]);
+    expect(s4.turn?.actorId).toBe('p4');
+    const mixed = play([{ type: 'SET_OFF_LIMITS', playerId: 'p1', offLimits: true }], s4);
+    expect(cantStealText(mixed)).toBe("Everything's frozen or off-limits. Open one!");
+    const onlyFrozen = play([steal('g3')], s4); // g3 freezes too; Ann faces only frozen gifts
+    expect(onlyFrozen.turn?.actorId).toBe('p1');
+    expect(cantStealText(onlyFrozen)).toBe("Everything's frozen. Open one!");
   });
 
   it('in the final round with nothing to take, the actor keeps their gift', () => {

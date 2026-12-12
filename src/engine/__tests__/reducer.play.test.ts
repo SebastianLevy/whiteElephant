@@ -100,6 +100,7 @@ describe('STEAL', () => {
       chainPos: 1,
       stealCountAfter: 1,
       froze: false,
+      limitAt: 3,
       at: 6,
     });
   });

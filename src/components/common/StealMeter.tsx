@@ -9,6 +9,8 @@ const MAX_NOTCHES = 5;
  * otherwise one per steal so far; past 5 it switches to "×N". Filled notches are ink; the most recent
  * steal is berry when only one steal is left before freezing; empty notches are outlined.
  * The notches are role="img" with a full sentence label; the visible caption repeats it in short form.
+ * Compact meters drop the caption, except "1 left" when one more steal freezes the gift, so that
+ * state is never shown by colour alone (§5.9).
  */
 export function StealMeter({ count, limit, frozen, compact = false }: StealMeterProps) {
   const label = stealAriaLabel(count, limit, frozen);
@@ -33,7 +35,13 @@ export function StealMeter({ count, limit, frozen, compact = false }: StealMeter
           })
         )}
       </span>
-      {compact ? null : (
+      {compact ? (
+        oneLeft ? (
+          <span className={`${styles.caption} ${styles.oneLeft} tnum`} aria-hidden="true" data-one-left="">
+            1 left
+          </span>
+        ) : null
+      ) : (
         <span className={`${styles.caption} tnum`} aria-hidden="true">
           {stealCaption(count, limit)}
         </span>

@@ -43,6 +43,12 @@ export const COPY = {
   importFailed: "That file isn't a White Elephant backup we can read.",
 } as const;
 
+/** Storage notice after save() deleted the oldest Past game to make room (§4.2). */
+export function archiveDroppedText(title: string): string {
+  const which = title ? `"${title}"` : 'an untitled game';
+  return `This device is almost full, so we removed the oldest past game (${which}) to save this one. Download backups from Settings to keep games.`;
+}
+
 export type LoadNoticeKind = 'tooNew' | 'corrupt' | 'truncated';
 
 /** Landing notices after a problem loading the saved game (§5.2). */

@@ -90,8 +90,13 @@ function JoinForm({
       return;
     }
     if (r.error.code === 'STALE') return;
+    // A name held by someone who left stays reserved (E4); the engine's copy says so, so only the
+    // still-playing case gets the shorter "Already in the game" wording with a suggestion.
+    const leftEarlier = Object.values(state.players).some((p) => !p.active && p.name.toLowerCase() === clean.toLowerCase());
     const message =
-      r.error.code === 'DUPLICATE_NAME' ? `Already in the game: ${clean}. Try '${suggestName(clean, state)}'.` : r.error.message;
+      r.error.code === 'DUPLICATE_NAME' && !leftEarlier
+        ? `Already in the game: ${clean}. Try '${suggestName(clean, state)}'.`
+        : r.error.message;
     setError(message);
     say(message);
   };

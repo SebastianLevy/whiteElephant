@@ -771,3 +771,121 @@ describe('Sheet initial focus', () => {
     expect(screen.getByRole('dialog', { name: 'History' })).toHaveFocus();
   });
 });
+
+// ---------- QA fixes ----------
+
+describe('Menu in the top layer (F9)', () => {
+  it('opens as a manual popover where supported, so toasts can never paint over it', async () => {
+    const proto = HTMLElement.prototype as HTMLElement & { showPopover?: () => void };
+    const had = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'showPopover');
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value: show });
+    try {
+      const user = userEvent.setup();
+      render(<Menu label="More actions" icon="more" items={[{ label: 'History', onSelect: () => {} }]} />);
+      await user.click(screen.getByRole('button', { name: 'More actions' }));
+      // jsdom hides [popover] elements, so query the DOM directly.
+      const menu = document.querySelector('[role="menu"]');
+      expect(menu).toHaveAttribute('popover', 'manual');
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(show.mock.instances[0]).toBe(menu);
+    } finally {
+      if (had) Object.defineProperty(HTMLElement.prototype, 'showPopover', had);
+      else Reflect.deleteProperty(proto, 'showPopover');
+    }
+  });
+
+  it('without popover support it stays a plain fixed menu (no popover attribute, still visible)', async () => {
+    const user = userEvent.setup();
+    render(<Menu label="More actions" icon="more" items={[{ label: 'History', onSelect: () => {} }]} />);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menu', { name: 'More actions' })).not.toHaveAttribute('popover');
+  });
+});
+
+describe('Toast: fewer on small screens, focus handed back (F8, F36)', () => {
+  it('keeps at most 2 on a phone-sized screen (3 elsewhere)', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...original(q), matches: q.includes('max-width: 30rem') })) as typeof window.matchMedia;
+    try {
+      function Many() {
+        const toast = useToast();
+        return (
+          <button type="button" onClick={() => ['One', 'Two', 'Three'].forEach((m) => toast.show({ message: m }))}>
+            Many
+          </button>
+        );
+      }
+      render(
+        <>
+          <Many />
+          <ToastHost />
+        </>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Many' }));
+      const shown = within(screen.getByRole('region', { name: 'Notifications' })).getAllByRole('listitem').map((li) => li.textContent);
+      expect(shown).toHaveLength(2);
+      expect(shown[0]).toContain('Two');
+      expect(shown[1]).toContain('Three');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('Dismiss with focus on it returns focus to where it came from', async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const toast = useToast();
+      return (
+        <button type="button" onClick={() => toast.show({ message: 'Copied.' })}>
+          Copy
+        </button>
+      );
+    }
+    render(
+      <>
+        <Opener />
+        <ToastHost />
+      </>,
+    );
+    const copy = screen.getByRole('button', { name: 'Copy' });
+    await user.click(copy);
+    await user.tab(); // into the toast
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByText('Copied.')).not.toBeInTheDocument();
+    expect(copy).toHaveFocus();
+  });
+});
+
+describe('StealMeter compact: "1 left" in words (F15)', () => {
+  it('a compact meter shows "1 left" when one more steal freezes the gift, and nothing otherwise', () => {
+    const { rerender, container } = render(<StealMeter count={2} limit={3} frozen={false} compact />);
+    expect(container).toHaveTextContent('1 left');
+    expect(screen.getByRole('img', { name: 'Stolen 2 of 3 times' })).toBeInTheDocument();
+    rerender(<StealMeter count={1} limit={3} frozen={false} compact />);
+    expect(container).not.toHaveTextContent('left');
+    rerender(<StealMeter count={3} limit={3} frozen compact />);
+    expect(container).not.toHaveTextContent('left');
+  });
+});
+
+describe('Sheet opens scrolled to the top (F3)', () => {
+  it('resets the dialog scroll after showModal and focus', () => {
+    const spy = vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+      // A browser can scroll the dialog while it opens (focus during the slide-in).
+      Object.defineProperty(this, 'scrollTop', { configurable: true, writable: true, value: 424 });
+    });
+    try {
+      render(
+        <Sheet open onClose={() => {}} title="Settings">
+          <p>Body</p>
+        </Sheet>,
+      );
+      expect(screen.getByRole('dialog', { name: 'Settings' }).scrollTop).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});

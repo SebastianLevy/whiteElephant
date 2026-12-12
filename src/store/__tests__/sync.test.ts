@@ -5,6 +5,7 @@ import { memoryStorage } from '../../test/memoryStorage';
 import { createGameStore, type GameStore, type GameStoreOptions } from '../gameStore';
 import { createMemoryLockHub, createWebLock } from '../lock';
 import { reloadPrefs } from '../prefs';
+import { GAME_KEY } from '../persistence';
 import { createMemoryChannelHub, createSyncChannel, isSyncMessage, type SyncChannel, type SyncMessage } from '../sync';
 import { counterIds, tickingClock } from './docs';
 
@@ -236,6 +237,73 @@ describe('sync and control between windows', () => {
     a.dispose();
     expect(b.getSnapshot().role).toBe('controller');
     expect(b.getSnapshot().doc).toEqual(a.getSnapshot().doc);
+  });
+
+  it('a promoted follower keeps its newer doc when the controller could not save, and re-saves and re-broadcasts it', () => {
+    const channels = createMemoryChannelHub();
+    const locks = createMemoryLockHub();
+    let full = false;
+    const inner = memoryStorage();
+    const storage: Storage = {
+      get length() {
+        return inner.length;
+      },
+      getItem: (k) => inner.getItem(k),
+      key: (i) => inner.key(i),
+      removeItem: (k) => inner.removeItem(k),
+      clear: () => inner.clear(),
+      setItem: (k, v) => {
+        if (full) throw new DOMException('full', 'QuotaExceededError');
+        inner.setItem(k, v);
+      },
+    };
+    const clock = tickingClock();
+    const mk = (tab: string, wantsControl = true) =>
+      createGameStore({ storage, channel: channels.create(tab), lock: locks.create(), now: clock, newId: counterIds(tab), wantsControl });
+    const a = mk('a');
+    const b = mk('b');
+    const tv = mk('tv', false);
+    dispatchAll(a, turnStart);
+    full = true; // the device fills up: A keeps broadcasting, but its saves fail
+    dispatchAll(a, [{ type: 'OPEN', giftId: 'g1' }, { type: 'OPEN', giftId: 'g2' }, { type: 'OPEN', giftId: 'g3' }]);
+    expect(a.getSnapshot().storageWarning).not.toBeNull();
+    const latest = a.getSnapshot().doc;
+    expect(b.getSnapshot().doc).toEqual(latest);
+    full = false;
+    a.dispose();
+    expect(b.getSnapshot().role).toBe('controller');
+    expect(b.getSnapshot().doc).toEqual(latest); // no rollback to the older save
+    expect(JSON.parse(storage.getItem(GAME_KEY) ?? '').doc).toEqual(latest); // and it is saved now
+    expect(tv.getSnapshot().doc).toEqual(latest);
+  });
+
+  it('a promoted follower reports a storage warning when it still cannot save', () => {
+    const channels = createMemoryChannelHub();
+    const locks = createMemoryLockHub();
+    let full = false;
+    const inner = memoryStorage();
+    const storage: Storage = {
+      get length() {
+        return inner.length;
+      },
+      getItem: (k) => inner.getItem(k),
+      key: (i) => inner.key(i),
+      removeItem: (k) => inner.removeItem(k),
+      clear: () => inner.clear(),
+      setItem: (k, v) => {
+        if (full) throw new DOMException('full', 'QuotaExceededError');
+        inner.setItem(k, v);
+      },
+    };
+    const a = createGameStore({ storage, channel: channels.create('a'), lock: locks.create() });
+    const b = createGameStore({ storage, channel: channels.create('b'), lock: locks.create() });
+    dispatchAll(a, setup4);
+    full = true;
+    dispatchAll(a, [{ type: 'START_GAME' }]);
+    a.dispose();
+    expect(b.getSnapshot().role).toBe('controller');
+    expect(b.getSnapshot().state.phase).toBe('playing');
+    expect(b.getSnapshot().storageWarning).toBe("Couldn't save on this device. Download a backup from Settings.");
   });
 
   it('the TV route never takes control', () => {

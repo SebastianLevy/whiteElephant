@@ -85,6 +85,7 @@ export interface MoveRecord {
   chainPos?: number;        // steal: 1-based steal index within the turn
   stealCountAfter?: number; // steal / finalSwap
   froze?: boolean;          // steal / finalSwap: this move froze the gift
+  limitAt?: number | null;  // steal / finalSwap: rules.stealLimit when the move was made (history must not rewrite itself)
   changes?: Partial<GameRules>; // rules: the game-rule keys that changed, with new values
   at: number;               // epoch ms (from event)
 }

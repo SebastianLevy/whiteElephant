@@ -120,10 +120,41 @@ describe('save / load', () => {
     const entrySize = JSON.stringify(before[before.length - 1]).length;
     const padding = 40_000 - used - GAME_KEY.length - 200 + Math.floor(entrySize / 2);
     const big = { ...makeDoc(setup4), id: 'x'.repeat(Math.max(1, padding)) };
-    expect(save(storage, big)).toEqual({ ok: true });
+    expect(save(storage, big)).toEqual({ ok: true, droppedArchive: before[before.length - 1]?.title });
     const after = listArchive(storage);
     expect(after).toHaveLength(before.length - 1);
     expect(after.map((e) => e.id)).toEqual(before.slice(0, -1).map((e) => e.id));
+  });
+
+  it('reclaims backups of unreadable saves before touching Past games', () => {
+    const storage = memoryStorage({}, { quota: 40_000 });
+    const started = makeDoc(turnStart);
+    archiveDoc(storage, { ...started, id: 'old' }, 1);
+    storage.setItem(`${BACKUP_PREFIX}1`, 'y'.repeat(5_000));
+    storage.setItem(`${BACKUP_PREFIX}2`, 'y'.repeat(5_000));
+    const used = Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? '').reduce(
+      (n, k) => n + k.length + (storage.getItem(k) ?? '').length,
+      0,
+    );
+    // Fits once one backup is gone.
+    const padding = 40_000 - used - GAME_KEY.length - 200 + 2_500;
+    const big = { ...makeDoc(setup4), id: 'x'.repeat(padding) };
+    expect(save(storage, big)).toEqual({ ok: true });
+    expect(backupKeys(storage)).toEqual([`${BACKUP_PREFIX}2`]); // oldest reclaimed first, only as needed
+    expect(listArchive(storage).map((e) => e.id)).toEqual(['old']);
+  });
+
+  it('keeps Past games when dropping one would not make enough room', () => {
+    const storage = memoryStorage({}, { quota: 40_000 });
+    const started = makeDoc(turnStart);
+    for (let i = 0; i < 3; i++) archiveDoc(storage, { ...started, id: `old-${i}` }, i);
+    const rawArchive = storage.getItem(ARCHIVE_KEY);
+    const huge = { ...makeDoc(setup4), id: 'x'.repeat(40_000) };
+    for (let move = 0; move < 3; move++) {
+      expect(save(storage, huge)).toEqual({ ok: false, message: "Couldn't save on this device. Download a backup from Settings." });
+    }
+    expect(storage.getItem(ARCHIVE_KEY)).toBe(rawArchive);
+    expect(listArchive(storage)).toHaveLength(3);
   });
 
   it('reports a storage warning when even the retry fails', () => {

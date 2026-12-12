@@ -3,6 +3,7 @@ import {
   canChainForever,
   describeRules,
   detectPreset,
+  maxTimesRobbedHelp,
   normalizeText,
   PRESET_ORDER,
   PRICE_LIMIT_MAX,
@@ -49,20 +50,20 @@ function turnCapHelp(n: number | null): string {
     : `After ${plural(n, 'steal')} in a turn, whoever is up has to open a gift.`;
 }
 
-function robbedHelp(n: number | null): string {
-  return n === null
-    ? 'Anyone can be stolen from, any number of times.'
-    : `Someone who has lost ${plural(n, 'gift')} to steals can't be stolen from again.`;
-}
-
-function finalRoundHelp(r: Rules['finalRound'], first: string): string {
+/**
+ * Final-round help, worded by turns (§2.1 step 5): the final round starts after the last player's
+ * turn, not when every gift is open (spare gifts can stay wrapped, §E3). Frozen gifts (unless the
+ * rule is off) and off-limits players are excluded (§2.4).
+ */
+export function finalRoundHelp(r: Rules['finalRound'], first: string, respectsFreeze: boolean = true): string {
+  const except = respectsFreeze ? ' (not frozen gifts or off-limits players)' : ' (not off-limits players)';
   switch (r) {
     case 'singleSwap':
-      return `When every gift is open, ${first} gets one swap with anyone.`;
+      return `After everyone's had a turn, ${first} gets one swap${except}.`;
     case 'chain':
-      return `When every gift is open, ${first} swaps, then whoever lost a gift swaps, and so on.`;
+      return `After everyone's had a turn, ${first} swaps, then whoever lost a gift swaps, and so on${except}.`;
     case 'off':
-      return 'The game ends when the last gift is opened.';
+      return "The game ends after the last person's turn.";
   }
 }
 
@@ -259,7 +260,7 @@ export function HouseRulesPanel({ rules, phase, firstPlayerName, onChange }: Hou
               disabled={locked}
               onChange={(v) => onChange({ maxTimesRobbed: v })}
             />
-            <p className={styles.help}>{robbedHelp(rules.maxTimesRobbed)}</p>
+            <p className={styles.help}>{maxTimesRobbedHelp(rules.maxTimesRobbed, rules.finalRound)}</p>
           </div>
 
           {canChainForever(rules) ? (
@@ -287,7 +288,7 @@ export function HouseRulesPanel({ rules, phase, firstPlayerName, onChange }: Hou
                 {`${COPY.finalRoundLocked}.`}
               </p>
             ) : (
-              <p className={styles.help}>{finalRoundHelp(rules.finalRound, first)}</p>
+              <p className={styles.help}>{finalRoundHelp(rules.finalRound, first, rules.finalRespectsFreeze)}</p>
             )}
           </div>
           <Toggle

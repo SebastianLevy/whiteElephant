@@ -1,5 +1,7 @@
 .board {
   display: grid;
+  /* One bounded column: a long, nowrap gift name must not widen the board past the viewport. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-1);
   margin: 0;
   padding: 0;
@@ -9,7 +11,8 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 1.5rem auto minmax(0, 1fr) minmax(0, auto);
+  /* The name keeps a floor: a long gift chip truncates instead of squeezing the name to nothing. */
+  grid-template-columns: 1.5rem auto minmax(min(6rem, 30%), 1fr) minmax(0, auto);
   align-items: center;
   gap: var(--sp-2) var(--sp-3);
   min-height: 3.5rem;
@@ -29,7 +32,8 @@
   .pos { grid-area: pos; }
   .row > :nth-child(2) { grid-area: av; }
   .who { grid-area: who; }
-  .gift { grid-area: gift; justify-self: start; }
+  /* Stretch, not start: a start-aligned item sizes to its nowrap label and overflows the row. */
+  .row .gift { grid-area: gift; justify-self: stretch; justify-content: flex-start; }
 }
 
 .pos {
@@ -85,6 +89,9 @@
 
 .waiting {
   display: inline-flex;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   align-items: center;
   min-height: 2.5rem;
   padding: 0 var(--sp-3);
@@ -138,7 +145,7 @@
 .board[data-size="tv"] .who,
 .board[data-size="tv"] .gift { grid-area: auto; justify-self: stretch; }
 .board[data-size="tv"] .name { font-size: var(--fs-lg); }
-.board[data-size="tv"] .upNow { color: var(--banner-gold); letter-spacing: .08em; }
+.board[data-size="tv"] .upNow { color: var(--gold-ink); letter-spacing: .08em; } /* projector: #7A5A1E */
 .board[data-size="tv"] .row[data-status="actor"] {
   background-color: var(--surface-2);
   box-shadow: inset 6px 0 0 var(--actor-bar);
@@ -152,6 +159,8 @@
   flex-direction: column;
   gap: .125rem;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: .125rem var(--sp-2);
   border-radius: var(--r-sm);
 }
@@ -172,17 +181,33 @@
 .tvGift[data-dimmed] .tvGiftMeta { opacity: .55; }
 .tvGift[data-dimmed][data-frozen] .tvGiftMeta { opacity: 1; }
 
+/* Two lines before it truncates: a squeezed TV column still shows "Hand-knitted alpaca…", not "H…". */
 .tvGiftName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   font-size: var(--fs-lg);
   line-height: 1.2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
+/* The FROZEN pill and the notches wrap inside the gift box instead of spilling over the row edge. */
 .tvGiftMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1) var(--sp-2);
+  min-width: 0;
+}
+/* Player names wrap to two lines on the TV as well, rather than "Bar…". */
+.board[data-size="tv"] .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Presenter mode on a small screen: one column rather than squeezed TV columns. */

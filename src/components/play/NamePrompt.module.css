@@ -10,6 +10,7 @@
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
 }
 
@@ -28,6 +29,8 @@
 }
 
 .which {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-sm);
   color: var(--ink-muted);
 }
@@ -77,6 +80,8 @@
 
 .whoToggle {
   display: inline-flex;
+  max-width: 100%;
+  text-align: left;
   align-items: center;
   gap: var(--sp-2);
   min-height: var(--tap);
@@ -93,6 +98,8 @@
 .whoToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 .whoPicked {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-style: italic;
   color: var(--ink);
@@ -105,6 +112,8 @@
 }
 
 .person {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   min-height: var(--tap);
   padding: 0 var(--sp-3);
   border: var(--border-w) solid var(--line-strong);

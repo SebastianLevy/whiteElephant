@@ -4,6 +4,11 @@ import { Icon } from './Icon';
 import styles from './Menu.module.css';
 
 const EDGE = 8; // px kept clear of the viewport edge
+
+/** Top-layer popovers (Chrome 114+, Safari 17+, Firefox 125+). Elsewhere the menu stays a z-indexed fixed box. */
+function supportsPopover(): boolean {
+  return typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function';
+}
 const GAP = 4; // px between trigger and menu
 
 /**
@@ -35,8 +40,19 @@ export function Menu({ label, icon, items }: MenuProps) {
   };
 
   // Place the menu (fixed, so scroll containers and sheets don't clip it) and keep it placed.
+  // It is shown as a manual popover, i.e. in the top layer: a sticky ancestor's stacking context
+  // (the ActionBar) would otherwise cap it under the toasts, which then painted over its items and
+  // took their taps (a tap on "History" landed on a toast's Undo).
   useLayoutEffect(() => {
     if (!open) return;
+    const popup = menuRef.current;
+    if (popup && popup.hasAttribute('popover') && typeof popup.showPopover === 'function') {
+      try {
+        if (!popup.matches(':popover-open')) popup.showPopover();
+      } catch {
+        // Not connected yet or unsupported: the fixed-position fallback still works.
+      }
+    }
     const place = () => {
       const trigger = triggerRef.current;
       const menu = menuRef.current;
@@ -177,6 +193,7 @@ export function Menu({ label, icon, items }: MenuProps) {
           id={menuId}
           role="menu"
           aria-label={label}
+          popover={supportsPopover() ? 'manual' : undefined}
           className={styles.menu}
           data-placement={placement}
           onKeyDown={onMenuKeyDown}

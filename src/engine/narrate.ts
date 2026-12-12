@@ -54,6 +54,16 @@ function who(s: GameState, id: PlayerId | null | undefined): string {
   return playerName(s, id) || 'Someone';
 }
 
+/**
+ * "1/3", or "4×" past the limit / with no limit, for a steal or final swap. Reads the freeze limit
+ * in force when the move was made (`limitAt`), so a later rule change doesn't rewrite history.
+ */
+export function stealCountText(s: GameState, m: MoveRecord): string {
+  const c = m.stealCountAfter ?? 0;
+  const limit = m.limitAt !== undefined ? m.limitAt : s.rules.stealLimit;
+  return limit === null || c > limit ? `${c}×` : `${c}/${limit}`;
+}
+
 /** Past tense, no next-actor suffix (§5.8). */
 export function narrateMove(s: GameState, m: MoveRecord): string {
   const a = who(s, m.actorId);
@@ -65,9 +75,7 @@ export function narrateMove(s: GameState, m: MoveRecord): string {
     case 'steal': {
       const base = `${a} took ${giftName(s, m.giftId)} from ${who(s, m.fromId)}`;
       if (m.froze) return `${base}. Frozen solid.`;
-      const c = m.stealCountAfter ?? 0;
-      const limit = s.rules.stealLimit;
-      return limit === null || c > limit ? `${base} (${c}×).` : `${base} (${c}/${limit}).`;
+      return `${base} (${stealCountText(s, m)}).`;
     }
     case 'finalSwap': {
       const text = `${a} swapped ${giftName(s, m.otherGiftId)} for ${giftName(s, m.giftId)} with ${who(s, m.fromId)}.`;
@@ -151,8 +159,24 @@ export function cantStealText(s: GameState): string | null {
     case 'turn-cap':
       return `That's ${count(s.turn?.steals ?? 0, 'steal')} this turn. Time to open one.`;
     case 'all-blocked':
-      return "Everything's frozen or off-limits. Open one!";
+      return allBlockedText(s);
   }
+}
+
+/**
+ * Copy for 'all-blocked', named after what actually blocks the candidates (§2.3): only claim
+ * "frozen" / "off-limits" when those are the reasons, so guests don't argue about frozen gifts
+ * that aren't frozen.
+ */
+function allBlockedText(s: GameState): string {
+  const options = stealOptions(s);
+  if (options.length > 0 && options.every((o) => o.reasons.includes('frozen'))) {
+    return "Everything's frozen. Open one!";
+  }
+  if (options.length > 0 && options.every((o) => o.reasons.includes('frozen') || o.reasons.includes('offLimits'))) {
+    return "Everything's frozen or off-limits. Open one!";
+  }
+  return 'Nothing can be stolen right now. Open one!';
 }
 
 function banner(tone: BannerCopy['tone'], overline: string, name: string, hint: string, meta: string): BannerCopy {

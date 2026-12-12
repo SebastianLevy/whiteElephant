@@ -22,6 +22,7 @@ import { Button } from '../common/Button';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Icon } from '../common/Icon';
 import { useToast } from '../common/Toast';
+import { formatDateSafe } from '../recap/recapFormat';
 import { defaultTitle } from '../setup/names';
 import { GiftArt } from './GiftArt';
 import styles from './LandingScreen.module.css';
@@ -345,7 +346,7 @@ export function LandingScreen() {
                   <li key={entry.id} className={styles.pastRow}>
                     <span className={styles.pastText}>
                       <span className={`${styles.pastName} truncate`}>{title}</span>
-                      <span className={styles.pastDate}>{dateFormat.format(entry.createdAt)}</span>
+                      <span className={styles.pastDate}>{formatDateSafe(dateFormat, entry.createdAt)}</span>
                     </span>
                     <Button
                       variant="ghost"

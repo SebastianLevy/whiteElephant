@@ -26,7 +26,11 @@ export interface ArchiveEntry {
 
 export type LoadNotice = 'tooNew' | 'corrupt' | 'truncated';
 
-export type SaveResult = { ok: true } | { ok: false; message: string };
+/**
+ * `droppedArchive`: save() had to delete the oldest Past game to make room; its title ('' when
+ * untitled). The store tells the user once.
+ */
+export type SaveResult = { ok: true; droppedArchive?: string } | { ok: false; message: string };
 
 /** Upgrades a saved `{ schemaVersion: v, doc }` payload to version v + 1. */
 export type Migration = (saved: { schemaVersion: number; doc: unknown }) => { schemaVersion: number; doc: unknown };
@@ -120,34 +124,57 @@ function writeBackup(storage: Storage, raw: string): void {
 
 // ---------- Game save / load ----------
 
-function dropOldestArchiveEntry(storage: Storage): boolean {
-  const entries = listArchive(storage);
-  if (entries.length === 0) return false;
+function trySet(storage: Storage, key: string, value: string): boolean {
   try {
-    const rest = entries.slice(0, -1);
-    if (rest.length === 0) storage.removeItem(ARCHIVE_KEY);
-    else storage.setItem(ARCHIVE_KEY, JSON.stringify(rest));
+    storage.setItem(key, value);
     return true;
   } catch {
-    return false;
+    return false; // most likely QuotaExceededError
   }
 }
 
-/** Writes {schemaVersion, doc} to GAME_KEY. On failure: drop the oldest archive entry and retry once. */
+/**
+ * Writes {schemaVersion, doc} to GAME_KEY. On failure (§4.2):
+ * 1. reclaim backups of unreadable saves (`BACKUP_PREFIX`), oldest first, retrying after each;
+ * 2. then drop the oldest archive entry and retry once. If that retry still fails, the entry is
+ *    written back (its space is still free), so a full device doesn't drain Past games one per move.
+ * A successful drop is reported as `droppedArchive` so the user can be told.
+ */
 export function save(storage: Storage, doc: GameDoc): SaveResult {
   const payload = JSON.stringify({ schemaVersion: SCHEMA_VERSION, doc });
-  try {
-    storage.setItem(GAME_KEY, payload);
-    return { ok: true };
-  } catch {
-    // Most likely QuotaExceededError.
-  }
-  if (dropOldestArchiveEntry(storage)) {
+  if (trySet(storage, GAME_KEY, payload)) return { ok: true };
+
+  for (const { key } of backupKeys(storage)) {
     try {
-      storage.setItem(GAME_KEY, payload);
-      return { ok: true };
+      storage.removeItem(key);
     } catch {
-      // Still full.
+      continue;
+    }
+    if (trySet(storage, GAME_KEY, payload)) return { ok: true };
+  }
+
+  let raw: string | null = null;
+  try {
+    raw = storage.getItem(ARCHIVE_KEY);
+  } catch {
+    raw = null;
+  }
+  const entries = listArchive(storage);
+  const dropped = entries[entries.length - 1];
+  if (raw !== null && dropped) {
+    const rest = entries.slice(0, -1);
+    let removed = false;
+    try {
+      if (rest.length === 0) storage.removeItem(ARCHIVE_KEY);
+      else storage.setItem(ARCHIVE_KEY, JSON.stringify(rest));
+      removed = true;
+    } catch {
+      removed = false;
+    }
+    if (removed) {
+      if (trySet(storage, GAME_KEY, payload)) return { ok: true, droppedArchive: dropped.title };
+      // Dropping didn't help: put Past games back exactly as they were.
+      trySet(storage, ARCHIVE_KEY, raw);
     }
   }
   return { ok: false, message: COPY.storageWarning };

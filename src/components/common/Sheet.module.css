@@ -15,7 +15,10 @@
   flex-direction: column;
   justify-content: flex-end;
   align-items: stretch;
-  overflow: hidden;
+  /* clip, not hidden: `hidden` still lets focus() and scrollIntoView() scroll the dialog, which
+     opened Settings scrolled half off-screen with no way to scroll back (the panel slides in from
+     translateY(100%), and anything overflowing the panel made the dialog scrollable). */
+  overflow: clip;
   overscroll-behavior: contain;
   transition: opacity var(--dur-3) var(--ease-out);
 }
@@ -73,6 +76,9 @@
 .close { margin-left: auto; }
 
 .body {
+  /* Containing block for absolutely positioned content (e.g. a visually hidden file input), so it
+     scrolls with the body instead of extending the dialog's scrollable overflow. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

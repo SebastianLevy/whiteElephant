@@ -1,0 +1,56 @@
+/* Deliberately self-contained: shown when the app itself failed to render. */
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--sp-4, 1rem);
+  background-color: var(--bg, #FBF7F0);
+  color: var(--ink, #2B2420);
+}
+
+.card {
+  display: grid;
+  gap: var(--sp-3, .75rem);
+  width: 100%;
+  max-width: 30rem;
+  padding: var(--sp-5, 1.5rem);
+  border-radius: var(--r-lg, 1.375rem);
+  background-color: var(--surface, #FFFDF8);
+  box-shadow: var(--shadow-2, none);
+}
+
+.title {
+  font-size: var(--fs-xl, 1.5rem);
+}
+
+.actions {
+  display: grid;
+  gap: var(--sp-2, .5rem);
+}
+
+.button,
+.primary,
+.danger {
+  min-height: var(--tap, 3rem);
+  padding: var(--sp-2, .5rem) var(--sp-4, 1rem);
+  border: 1.5px solid var(--pine, #2E5E4E);
+  border-radius: 999px;
+  background-color: var(--surface, #FFFDF8);
+  color: var(--pine, #2E5E4E);
+  font: inherit;
+  font-weight: 600;
+}
+.primary {
+  background-color: var(--pine, #2E5E4E);
+  color: var(--on-pine, #FFFDF8);
+}
+.danger {
+  border-color: var(--berry, #A3363B);
+  color: var(--berry, #A3363B);
+}
+
+.detail {
+  color: var(--ink-muted, #6A5D54);
+  font-size: var(--fs-sm, .875rem);
+  overflow-wrap: anywhere;
+}

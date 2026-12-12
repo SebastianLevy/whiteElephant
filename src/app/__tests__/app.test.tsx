@@ -10,6 +10,7 @@ import { reloadPrefs } from '../../store/prefs';
 import { doneWithExtras, setup4, turnStart } from '../../test/fixtures';
 import { memoryStorage } from '../../test/memoryStorage';
 import { App } from '../App';
+import { ErrorBoundary, rawSavedData } from '../ErrorBoundary';
 import { appUndoKeys, defaultRoute, documentTitle, resolveRoute, snowEnabled } from '../routes';
 
 // ---------- helpers ----------
@@ -409,5 +410,59 @@ describe('App: a full game', () => {
     expect(window.location.hash).toBe('#/setup');
     expect(store.getSnapshot().state.order).toHaveLength(4);
     expect(store.listArchive()).toHaveLength(1);
+  });
+});
+
+// ---------- QA fixes ----------
+
+describe('ErrorBoundary (F19)', () => {
+  function Boom(): never {
+    throw new RangeError('Invalid time value');
+  }
+
+  it('shows a way out instead of a blank page', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download backup' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start fresh (clear the current game)' })).toBeInTheDocument();
+    expect(screen.getByText('Invalid time value')).toBeInTheDocument();
+  });
+
+  it('collects every saved key raw, for the backup', () => {
+    const storage = memoryStorage({ 'whiteElephant:game': '{bad', 'whiteElephant:archive': '[]', other: 'x' });
+    expect(rawSavedData(storage)).toEqual({ 'whiteElephant:game': '{bad', 'whiteElephant:archive': '[]' });
+  });
+
+  it('main.tsx wraps <App/> in it', async () => {
+    const { readFileSync } = (await import('node:' + 'fs')) as { readFileSync(path: string, enc: 'utf8'): string };
+    const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
+    const main = readFileSync(`${cwd}/src/main.tsx`, 'utf8');
+    expect(main).toMatch(/<ErrorBoundary>\s*<App \/>\s*<\/ErrorBoundary>/);
+  });
+});
+
+describe('load notice off Landing (F41)', () => {
+  it('a truncated save that opens straight on Play says so', () => {
+    const storage = memoryStorage();
+    const first = makeStore([...turnStart, { type: 'OPEN', giftId: 'g1' }, { type: 'OPEN', giftId: 'g2' }], storage);
+    first.dispose();
+    const saved = JSON.parse(storage.getItem('whiteElephant:game') ?? '{}');
+    const at = saved.doc.events.at(-1).at;
+    saved.doc.events.splice(saved.doc.events.length - 1, 0, { type: 'STEAL', giftId: 'g99', at });
+    saved.doc.cursor = saved.doc.events.length;
+    storage.setItem('whiteElephant:game', JSON.stringify(saved));
+
+    setHash('#/');
+    const store = createGameStore({ storage, channel: null, lock: null });
+    expect(store.getSnapshot().loadNotice).toBe('truncated');
+    renderApp(store);
+    expect(window.location.hash).toBe('#/play');
+    const toasts = screen.getByRole('region', { name: 'Notifications' });
+    expect(within(toasts).getByText('We restored your game up to the last valid move.')).toBeInTheDocument();
   });
 });

@@ -54,6 +54,9 @@ button.card:active { transform: scale(.98); }
 /* ---------- Top row ---------- */
 .top {
   display: flex;
+  /* When the pills don't fit beside the icon they wrap below it: an overflowing flex-end row would
+     spill to the left, over the icon (the TV FROZEN pill did). */
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--sp-2);
@@ -78,6 +81,7 @@ button.card:active { transform: scale(.98); }
   justify-content: flex-end;
   gap: var(--sp-1);
   min-width: 0;
+  max-width: 100%;
 }
 .card[data-frozen] .tags { padding-right: calc(var(--seal) * .55); }
 

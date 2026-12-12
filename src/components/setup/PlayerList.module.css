@@ -1,5 +1,7 @@
 .list {
   display: grid;
+  /* One bounded column: a long nowrap name must truncate, not widen the page (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-1);
   margin: 0;
   padding: 0;
@@ -39,7 +41,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 2.25rem;
+  min-height: var(--tap); /* §5.9: every touch target is at least 48px */
   margin: 0 0 0 calc(-1 * var(--sp-1));
   padding: 0 var(--sp-1);
   border: 0;

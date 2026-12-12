@@ -78,6 +78,8 @@
   --frost:#22394A; --frost-ink:#A6CBE0; --frost-line:#6E9BB5;
   --wax:#B5434A; --wax-hi:#D0605F; --wax-rim:#FFF4E6;
   --focus:#E6BE6E; --actor-bar:var(--banner-gold);
+  /* Avatar fills follow the TV palette, not the OS scheme: near-white initials need dark fills. */
+  --avatar-1:#2A3B34; --avatar-2:#3A2C2D; --avatar-3:#3A3426; --avatar-4:#26343B; --avatar-5:#342B36; --avatar-6:#35302A;
   --avatar:2rem;
 }
 :root[data-display="tv"][data-density="cozy"]    { font-size:130%; }
@@ -91,4 +93,13 @@
   --frost:#EAF1F4; --frost-ink:#3D6178; --frost-line:#6C93AA;
   --wax:#8E2A31; --wax-hi:#B5434A; --wax-rim:transparent;
   --focus:#2E5E4E; --actor-bar:var(--pine);
+  --avatar-1:#DCE8E2; --avatar-2:#F2DEDC; --avatar-3:#F1E6CE; --avatar-4:#DDE8EE; --avatar-5:#E7DDE8; --avatar-6:#EDE4D6;
+}
+/*
+ * Presenter mode (the Play screen in the TV palette) on a phone or small window: keep phone-sized
+ * type. The 150% TV root size is for a big screen across the room; on a 390px phone it turned the
+ * ActionBar into one-letter-per-line pills and pushed the board off-screen.
+ */
+@media (max-width: 59.99rem), (max-height: 39.99rem) {
+  :root[data-presenter][data-display="tv"] { font-size: 100%; --avatar: 1.5rem; }
 }

@@ -20,6 +20,10 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   background-color: var(--bg);
+  /* Focus never lands under sticky chrome (WCAG 2.4.11): Play writes the sticky banner's height to
+     --banner-h; sticky bottom bars write theirs to --toast-offset (hooks/useToastClearance). */
+  scroll-padding-block-start: calc(var(--banner-h, 0px) + var(--sp-2));
+  scroll-padding-block-end: calc(var(--toast-offset, 0px) + var(--sp-3));
 }
 
 /* A modal sheet or dialog is open: keep the page behind it still. */

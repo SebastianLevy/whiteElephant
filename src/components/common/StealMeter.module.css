@@ -45,3 +45,10 @@
 
 .meter[data-compact] .notches { gap: .125rem; }
 .meter[data-compact] .notch { width: calc(var(--notch-w) * .8); height: calc(var(--notch-h) * .8); }
+
+.meter[data-compact] { gap: var(--sp-1); }
+.oneLeft {
+  flex-shrink: 0;
+  font-weight: 650;
+  color: var(--ink);
+}

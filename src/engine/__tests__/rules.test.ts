@@ -8,6 +8,7 @@ import {
   canChainForever,
   describeRuleChanges,
   describeRules,
+  maxTimesRobbedHelp,
   detectPreset,
   normalizeRules,
   validateRules,
@@ -125,7 +126,13 @@ describe('describeRules', () => {
         rules({ stealLimit: null, oncePerGiftPerTurn: false, stealBack: 'immediate', maxStealsPerTurn: 1, maxTimesRobbed: 2, finalRound: 'chain' }),
         'Ann',
       ),
-    ).toEqual(['Never freezes', 'No instant steal-backs', 'Max 1 steal per turn', 'Safe after losing 2 gifts', 'Final swap chain for Ann']);
+    ).toEqual([
+      'Never freezes',
+      'No instant steal-backs',
+      'Max 1 steal per turn',
+      'Safe after losing 2 gifts until the final swap',
+      'Final swap chain for Ann',
+    ]);
     expect(describeRules(rules({ stealLimit: 1, oncePerGiftPerTurn: false, stealBack: 'turn', maxStealsPerTurn: 2, maxTimesRobbed: 1, finalRound: 'off' }))).toEqual([
       'Freezes after 1 steal',
       'No stealing back this turn',
@@ -134,6 +141,39 @@ describe('describeRules', () => {
       'No final swap',
     ]);
     expect(describeRules(rules({ oncePerGiftPerTurn: false, stealBack: 'off' }))[1]).toBe('Steal-backs allowed');
+  });
+
+  it('shows the non-default "thaw" rule whenever it can matter', () => {
+    expect(describeRules(rules({ finalRespectsFreeze: false }), 'Ann')).toEqual([
+      'Freezes after 3 steals',
+      'Each gift once per turn',
+      'Final swap for Ann',
+      'Frozen gifts thaw for the final swap',
+    ]);
+    // No final round, or nothing ever freezes: the rule can't matter, so it stays hidden.
+    expect(describeRules(rules({ finalRespectsFreeze: false, finalRound: 'off' }))).not.toContain(
+      'Frozen gifts thaw for the final swap',
+    );
+    expect(describeRules(rules({ finalRespectsFreeze: false, stealLimit: null }))).not.toContain(
+      'Frozen gifts thaw for the final swap',
+    );
+    // The default ("stay frozen") is implicit.
+    expect(describeRules(DEFAULT_RULES).some((l) => l.startsWith('Frozen gifts'))).toBe(false);
+  });
+
+  it('qualifies the safe-after rule when there is a final round', () => {
+    expect(describeRules(rules({ maxTimesRobbed: 1 }))).toContain('Safe after losing 1 gift until the final swap');
+    expect(describeRules(rules({ maxTimesRobbed: 1, finalRound: 'off' }))).toContain('Safe after losing 1 gift');
+  });
+});
+
+describe('maxTimesRobbedHelp', () => {
+  it('says protection ends at the final swap', () => {
+    expect(maxTimesRobbedHelp(null, 'singleSwap')).toBe('Anyone can be stolen from, any number of times.');
+    expect(maxTimesRobbedHelp(2, 'chain')).toBe(
+      "Someone who has lost 2 gifts to steals can't be stolen from again until the final swap.",
+    );
+    expect(maxTimesRobbedHelp(1, 'off')).toBe("Someone who has lost 1 gift to steals can't be stolen from again.");
   });
 });
 
@@ -160,5 +200,7 @@ describe('canChainForever', () => {
     expect(canChainForever({ ...unlimited, maxStealsPerTurn: 3 })).toBe(false);
     expect(canChainForever(DEFAULT_RULES)).toBe(false);
     expect(canChainForever(rules(RULE_PRESETS.chaos.rules))).toBe(false);
+    // A safe-after limit bounds a turn at players × N steals.
+    expect(canChainForever({ ...unlimited, maxTimesRobbed: 1 })).toBe(false);
   });
 });

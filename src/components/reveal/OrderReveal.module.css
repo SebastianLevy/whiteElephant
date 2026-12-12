@@ -1,9 +1,12 @@
 .screen {
   min-height: 100dvh;
+  overflow-x: clip; /* reflow safety net */
 }
 
 .content {
   display: grid;
+  /* One bounded column: a long nowrap name must truncate, not widen the page (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
   width: 100%;
   max-width: 44rem;
@@ -32,6 +35,8 @@
 
 .stage {
   display: grid;
+  /* One bounded column: a long nowrap name must truncate, not widen the page (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
   cursor: default;
   -webkit-user-select: none;
@@ -70,6 +75,8 @@
 /* ---------- Everyone after #1 ---------- */
 .list {
   display: grid;
+  /* One bounded column: a long nowrap name must truncate, not widen the page (WCAG 1.4.10). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   margin: 0;
   padding: 0;
@@ -111,6 +118,8 @@
 }
 
 .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-lg);
   font-weight: 600;
 }

@@ -17,6 +17,7 @@ import type {
   MoveRecord,
   Result,
 } from '../engine/types';
+import { archiveDroppedText } from '../lib/copy';
 import { newId as randomId } from '../lib/ids';
 import { createWebLock, type ControlLock } from './lock';
 import {
@@ -66,7 +67,7 @@ export interface GameStore {
   undo(): Result<void>;
   redo(): Result<void>;
   rewindTo(cursor: number): Result<void>;
-  /** Archives current, saves prefs.lastCrew, RESET. Controller only (no-op for a follower). */
+  /** Archives current, saves prefs.lastCrew (if the game started), RESET. Controller only (no-op for a follower). */
   newGame(opts?: { carryCrew?: boolean }): void;
   /** {app:'white-elephant', schemaVersion:1, exportedAt, doc} */
   exportJson(): string;
@@ -208,7 +209,15 @@ export function createGameStore(opts: GameStoreOptions = {}): GameStore {
 
   const persist = (): void => {
     const r = save(storage, doc);
-    storageWarning = r.ok ? null : r.message;
+    // A dropped Past game is told once: the next successful save clears the notice.
+    storageWarning = !r.ok ? r.message : r.droppedArchive !== undefined ? archiveDroppedText(r.droppedArchive) : null;
+  };
+
+  /** Remembers the crew of a game that has started, for "Use last year's crew" (§4.3). */
+  const rememberCrew = (s: GameState): void => {
+    if (s.phase === 'setup') return;
+    const crew = crewOf(s);
+    if (crew.names.length > 0) setPrefs({ lastCrew: crew });
   };
 
   const post = (m: SyncMessage): void => {
@@ -216,6 +225,7 @@ export function createGameStore(opts: GameStoreOptions = {}): GameStore {
   };
 
   const commit = (nextDoc: GameDoc, nextState: GameState, nextChange: Change, broadcast: boolean = true): void => {
+    const prevPhase = state.phase;
     doc = nextDoc;
     state = nextState;
     change = nextChange;
@@ -223,6 +233,12 @@ export function createGameStore(opts: GameStoreOptions = {}): GameStore {
     if (role === 'controller') {
       persist();
       if (broadcast) post({ kind: 'doc', from: tabId, doc });
+      // Live play that starts the game or finishes it: save the crew, so a game left as the current
+      // game (the usual case after a party) still offers "Use last year's crew" next time.
+      const live = nextChange.kind === 'apply' || nextChange.kind === 'redo';
+      const started = prevPhase === 'setup' && nextState.phase !== 'setup';
+      const finished = prevPhase !== 'done' && nextState.phase === 'done';
+      if (live && (started || finished)) rememberCrew(nextState);
     }
     snapshot = build();
     emit();
@@ -292,16 +308,27 @@ export function createGameStore(opts: GameStoreOptions = {}): GameStore {
   const onGranted = (): void => {
     if (disposed || role === 'controller') return;
     role = 'controller';
-    // Catch up with whatever the previous controller saved last (in case a broadcast was missed).
+    // Catch up with whatever the previous controller saved last, in case a broadcast was missed.
+    // Only adopt it when it is newer (the §4.4 rule): the previous controller broadcasts even when
+    // its save failed, so this window can be ahead of storage and must not roll back.
     const saved = load(storage).doc;
-    if (saved && !(saved.id === doc.id && saved.rev === doc.rev)) {
-      const st = stateAt(saved);
-      if (st) {
-        doc = saved;
-        state = st;
-        change = { kind: 'sync', forward: false, at: now(), clearedRedo: 0 };
-      }
+    const same = saved !== null && saved.id === doc.id && saved.rev === doc.rev;
+    const newer =
+      saved !== null && (saved.id === doc.id ? saved.rev > doc.rev : pristine || saved.createdAt > doc.createdAt);
+    const st = saved && newer ? stateAt(saved) : null;
+    if (saved && st) {
+      doc = saved;
+      state = st;
+      change = { kind: 'sync', forward: false, at: now(), clearedRedo: 0 };
+      pristine = false;
+    } else if (!same) {
+      // Storage is behind (or unreadable): write ours, and surface storageWarning if it still fails.
+      // A different, older saved game is kept in Past games rather than overwritten.
+      if (saved && saved.id !== doc.id) archiveDoc(storage, saved, now());
+      persist();
     }
+    // Every window converges on the new controller's doc.
+    post({ kind: 'doc', from: tabId, doc });
     refresh();
   };
 
@@ -394,7 +421,9 @@ export function createGameStore(opts: GameStoreOptions = {}): GameStore {
     newGame(newGameOpts) {
       if (guardControl<void>()) return;
       const crew = crewOf(state);
-      if (crew.names.length > 0) setPrefs({ lastCrew: crew });
+      // Only a game that started is "last year's crew": names typed into a throwaway setup
+      // must not replace the real crew.
+      rememberCrew(state);
       archiveDoc(storage, doc, now());
       const carry = newGameOpts?.carryCrew ? (crew.names.length > 0 ? crew : getPrefs().lastCrew) : null;
       resetTo(carry);

@@ -213,16 +213,48 @@ describe('createGameStore', () => {
     store.newGame();
     expect(store.getSnapshot().state.order).toEqual([]);
     expect(storage?.getItem(ARCHIVE_KEY)).toBeNull();
+  });
+
+  it('newGame from a setup that never started does not replace the saved crew', () => {
+    const { store } = makeStore();
+    dispatchAll(store, turnStart); // the real crew, remembered at start
+    store.newGame();
+    dispatchAll(store, [{ type: 'ADD_PLAYER', name: 'Test 1' }, { type: 'ADD_PLAYER', name: 'Test 2' }]);
+    store.newGame(); // throwaway setup
     expect(getPrefs().lastCrew?.names).toEqual(['Ann', 'Ben', 'Cal', 'Dee']);
   });
 
   it('newGame({carryCrew}) from an empty game uses the saved lastCrew', () => {
     const { store } = makeStore();
-    dispatchAll(store, setup4);
+    dispatchAll(store, turnStart);
     store.newGame(); // remembers the crew
     store.newGame({ carryCrew: true }); // current game is empty → prefs.lastCrew
     const s = store.getSnapshot().state;
     expect(s.order.map((id) => s.players[id]?.name)).toEqual(['Ann', 'Ben', 'Cal', 'Dee']);
+  });
+
+  it('remembers the crew when a game starts and when it finishes, without a newGame', () => {
+    const { store } = makeStore();
+    dispatchAll(store, [
+      { type: 'ADD_PLAYER', name: 'Ann' },
+      { type: 'ADD_PLAYER', name: 'Ben' },
+      { type: 'ADD_PLAYER', name: 'Cal' },
+    ]);
+    expect(getPrefs().lastCrew).toBeNull(); // setup alone isn't a crew yet
+    dispatchAll(store, [{ type: 'START_GAME' }]);
+    expect(getPrefs().lastCrew?.names).toEqual(['Ann', 'Ben', 'Cal']);
+    dispatchAll(store, [{ type: 'ADD_PLAYER', name: 'Dee' }]); // a late joiner
+    // Play to done: every remaining gift opened, then keep.
+    for (;;) {
+      const st = store.getSnapshot().state;
+      if (st.phase !== 'playing') break;
+      const wrapped = st.giftOrder.find((id) => st.gifts[id]?.status === 'wrapped');
+      if (!wrapped) throw new Error('no wrapped gift');
+      dispatchAll(store, [{ type: 'OPEN', giftId: wrapped }]);
+    }
+    dispatchAll(store, [{ type: 'FINAL_KEEP' }]);
+    expect(store.getSnapshot().state.phase).toBe('done');
+    expect(getPrefs().lastCrew?.names).toEqual(['Ann', 'Ben', 'Cal', 'Dee']); // the finishing crew
   });
 
   it('export / import round trip; import archives the current game', () => {
@@ -296,6 +328,46 @@ describe('createGameStore', () => {
     expect(store.getSnapshot().state.order).toHaveLength(1); // the game goes on in memory
     full = false;
     store.dispatch({ type: 'ADD_PLAYER', name: 'Ben' });
+    expect(store.getSnapshot().storageWarning).toBeNull();
+  });
+
+  it('tells the user once when a past game was removed to make room', () => {
+    let room = Infinity;
+    const inner = memoryStorage();
+    const size = () => {
+      let n = 0;
+      for (let i = 0; i < inner.length; i++) {
+        const k = inner.key(i) ?? '';
+        n += k.length + (inner.getItem(k) ?? '').length;
+      }
+      return n;
+    };
+    const storage: Storage = {
+      get length() {
+        return inner.length;
+      },
+      getItem: (k) => inner.getItem(k),
+      key: (i) => inner.key(i),
+      removeItem: (k) => inner.removeItem(k),
+      clear: () => inner.clear(),
+      setItem: (k, v) => {
+        const old = inner.getItem(k);
+        const next = size() - (old === null ? 0 : k.length + old.length) + k.length + v.length;
+        if (next > room) throw new DOMException('full', 'QuotaExceededError');
+        inner.setItem(k, v);
+      },
+    };
+    const { store } = makeStore({ storage });
+    dispatchAll(store, [...turnStart, { type: 'SET_TITLE', title: 'Old party' }]);
+    store.newGame({ carryCrew: true });
+    dispatchAll(store, [{ type: 'SET_TITLE', title: 'New party' }, { type: 'START_GAME' }]);
+    expect(store.listArchive().map((e) => e.title)).toEqual(['Old party']);
+    room = size(); // exactly full: the next, longer save only fits once the archive entry goes
+    store.dispatch({ type: 'OPEN', giftId: 'g1' });
+    expect(store.listArchive()).toEqual([]);
+    expect(store.getSnapshot().storageWarning).toMatch(/removed the oldest past game \("Old party"\)/);
+    room = Infinity;
+    store.dispatch({ type: 'OPEN', giftId: 'g2' });
     expect(store.getSnapshot().storageWarning).toBeNull();
   });
 

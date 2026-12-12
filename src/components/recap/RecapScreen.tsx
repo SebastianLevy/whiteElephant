@@ -11,7 +11,7 @@ import { Sparkle } from '../common/Sparkle';
 import { MoveTimeline } from '../game/MoveTimeline';
 import { Awards } from './Awards';
 import { HoldingsList } from './HoldingsList';
-import { gameDate, longDateLabel, shortDateLabel, tradeableGifts } from './recapFormat';
+import { gameDate, isoDate, longDateLabel, shortDateLabel, tradeableGifts } from './recapFormat';
 import { ShareActions } from './ShareActions';
 import { TradeSheet } from './TradeSheet';
 import styles from './RecapScreen.module.css';
@@ -77,7 +77,7 @@ export function RecapScreen() {
           <span className="gift-name">{title}</span>
           <span aria-hidden="true"> · </span>
           <span className="visually-hidden">, </span>
-          <time dateTime={new Date(playedAt).toISOString()}>{longDateLabel(playedAt)}</time>
+          <time dateTime={isoDate(playedAt)}>{longDateLabel(playedAt)}</time>
         </p>
         <ShareActions state={state} dateLabel={shortDateLabel(playedAt)} playedAt={playedAt} />
       </header>

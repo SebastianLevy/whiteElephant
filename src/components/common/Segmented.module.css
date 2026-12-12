@@ -30,12 +30,13 @@
     box-shadow var(--dur-2) var(--ease-out);
 }
 
-/* The real radio covers the segment so taps and focus land on it. */
+/* The real radio covers the segment so taps and focus land on it. It reaches into the track padding
+   and the gaps, so the hit area is the full 48px (§5.9) though the segment looks 42px tall. */
 .input {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -.1875rem;
+  width: auto;
+  height: auto;
   margin: 0;
   border-radius: inherit;
   opacity: 0;

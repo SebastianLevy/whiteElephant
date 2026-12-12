@@ -24,7 +24,7 @@ import styles from './PlayerList.module.css';
 
 /**
  * The players in turn order (§5.3). Each row: order number, avatar, name (tap to rename inline), a
- * 48px "Brought a gift" toggle and a "⋯" menu (rename, move, wrapping, off-limits, remove).
+ * 48px "{name} brought a gift" toggle and a "⋯" menu (rename, move, wrapping, off-limits, remove).
  * There is no × button: Remove is instant with an Undo toast. Rows FLIP to their new place on a
  * shuffle or move.
  */
@@ -84,6 +84,8 @@ export function PlayerList() {
       return;
     }
     undoToast(`Removed ${player.name}`);
+    // Toasts aren't announced (one live region, §5.9): say it, and where Undo is.
+    announce(`Removed ${player.name}. Undo is in the notification.`);
   };
 
   const wrappingPlayer = wrappingId ? state.players[wrappingId] : undefined;
@@ -148,7 +150,6 @@ function PlayerRow({
   onWrapping,
   onRemove,
 }: PlayerRowProps) {
-  const nameId = useId();
   const nameButtonRef = useRef<HTMLButtonElement>(null);
   const refocusName = useRef(false);
 
@@ -195,9 +196,6 @@ function PlayerRow({
             <span className={`${styles.name} truncate`}>{player.name}</span>
           </button>
         )}
-        <span id={nameId} className="visually-hidden">
-          {player.name}
-        </span>
         {meta.length > 0 || player.offLimits ? (
           <span className={styles.meta}>
             {player.offLimits ? (
@@ -214,8 +212,8 @@ function PlayerRow({
         type="button"
         className={styles.giftToggle}
         aria-pressed={gift !== null}
-        aria-label="Brought a gift"
-        aria-describedby={nameId}
+        // Each row's toggle has its own name, so voice control and element lists can tell them apart.
+        aria-label={`${player.name} brought a gift`}
         title={gift ? `${player.name} brought a gift` : `No gift from ${player.name}`}
         onClick={toggleGift}
       >

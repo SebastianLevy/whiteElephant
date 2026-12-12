@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
 import { seededShuffle, type Player, type PlayerId } from '../../engine';
 import { useAnnounce } from '../../hooks/useAnnounce';
 import { newSeed } from '../../store/gameStore';
 import { Button } from '../common/Button';
+import { useReportDrawProgress } from './drawProgress';
 import styles from './NumberDraw.module.css';
 
 export interface NumberDrawProps {
@@ -16,6 +17,12 @@ export interface NumberDrawProps {
 const byName = (a: Player, b: Player) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
 /**
+ * A placed chip vanishes and the next one slides under the finger, so the second tap of a quick
+ * double tap would place the wrong person. Touch taps this soon after a placement are dropped.
+ */
+export const DRAW_TAP_GUARD_MS = 350;
+
+/**
  * "We drew numbers" (§5.3, M3): the host calls out "Who has #k?" and taps that person's name chip.
  * Undo last, Fill the rest randomly, or Cancel (discards everything). Nothing is dispatched until all
  * names are placed; then the parent dispatches one SET_ORDER.
@@ -27,6 +34,8 @@ export function NumberDraw({ players, onComplete, onCancel }: NumberDrawProps) {
   const promptRef = useRef<HTMLHeadingElement>(null);
   const chipRefs = useRef(new Map<PlayerId, HTMLButtonElement>());
   const focusChipAt = useRef<number | null>(null);
+  const lastPickAt = useRef<number | null>(null);
+  const reportProgress = useReportDrawProgress();
 
   const byId = new Map(players.map((p) => [p.id, p]));
   const assigned = picked.filter((id) => byId.has(id));
@@ -37,6 +46,21 @@ export function NumberDraw({ players, onComplete, onCancel }: NumberDrawProps) {
   useEffect(() => {
     promptRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // Tell the StartBar how far the draw got, so "Let's go" can't silently throw it away.
+  const placedCount = assigned.length;
+  const total = players.length;
+  useEffect(() => {
+    reportProgress({
+      placed: placedCount,
+      total,
+      focus: () => {
+        promptRef.current?.scrollIntoView({ block: 'center' });
+        promptRef.current?.focus({ preventScroll: true });
+      },
+    });
+  }, [reportProgress, placedCount, total]);
+  useEffect(() => () => reportProgress(null), [reportProgress]);
 
   // After a tap the chip disappears: keep focus on the chip that took its place (-1: the prompt).
   useEffect(() => {
@@ -56,7 +80,13 @@ export function NumberDraw({ players, onComplete, onCancel }: NumberDrawProps) {
     return false;
   };
 
-  const pick = (p: Player, index: number) => {
+  const pick = (p: Player, index: number, e: MouseEvent<HTMLButtonElement>) => {
+    // The second click of a double click / double tap lands on the chip that moved into place.
+    if (e.detail > 1) return;
+    const pointerType = (e.nativeEvent as Partial<PointerEvent>).pointerType;
+    const prev = lastPickAt.current;
+    if (pointerType === 'touch' && prev !== null && e.timeStamp - prev < DRAW_TAP_GUARD_MS) return;
+    lastPickAt.current = e.timeStamp;
     const next = [...assigned, p.id];
     if (finishIfComplete(next)) return;
     setPicked(next);
@@ -99,7 +129,7 @@ export function NumberDraw({ players, onComplete, onCancel }: NumberDrawProps) {
             }}
             type="button"
             className={styles.chip}
-            onClick={() => pick(p, i)}
+            onClick={(e) => pick(p, i, e)}
           >
             {p.name}
           </button>

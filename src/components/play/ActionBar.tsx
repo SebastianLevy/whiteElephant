@@ -113,7 +113,7 @@ export function ActionBar({
     case 'playing':
       main = (
         <>
-          <Button variant="primary" size="lg" icon="gift" className={styles.primary} onClick={guard('open', onOpen)}>
+          <Button variant="primary" size="lg" icon="gift" className={styles.primary} data-primary-action="" onClick={guard('open', onOpen)}>
             Open a gift
           </Button>
           <Button
@@ -140,8 +140,20 @@ export function ActionBar({
       const held = actor ? heldGift(state, actor) : null;
       main = (
         <>
-          <Button variant="primary" size="lg" icon="check" className={styles.primary} onClick={guard('keep', onKeep)}>
-            <span className={styles.keepLabel}>Keep {held ? giftDisplayName(held) : 'it'}</span>
+          <Button
+            variant="primary"
+            size="lg"
+            icon="check"
+            className={`${styles.primary} ${styles.keep}`}
+            title={held ? `Keep ${giftDisplayName(held)}` : undefined}
+            data-primary-action=""
+            onClick={guard('keep', onKeep)}
+          >
+            {/* Two lines, so the gift stays readable on a phone: "Keep" / "{gift}" (clamped to 2). */}
+            <span className={styles.keepLabel}>
+              <span className={styles.keepVerb}>Keep</span>{' '}
+              <span className={`${styles.keepGift} gift-name`}>{held ? giftDisplayName(held) : 'it'}</span>
+            </span>
           </Button>
           {canSwap ? (
             <Button variant="steal" size="lg" icon="steal" className={styles.secondary} onClick={guard('steal', onSteal)}>
@@ -154,14 +166,14 @@ export function ActionBar({
     }
     case 'done':
       main = (
-        <Button variant="primary" size="lg" icon="sparkle" className={styles.primary} onClick={onRecap}>
+        <Button variant="primary" size="lg" icon="sparkle" className={styles.primary} data-primary-action="" onClick={onRecap}>
           See the recap
         </Button>
       );
       break;
     case 'setup':
       main = (
-        <Button variant="primary" size="lg" className={styles.primary} onClick={onSetup}>
+        <Button variant="primary" size="lg" className={styles.primary} data-primary-action="" onClick={onSetup}>
           Back to setup
         </Button>
       );

@@ -3,6 +3,9 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  /* Safety net for reflow (WCAG 1.4.10): nothing may push the page sideways. `clip` (unlike
+     `hidden`) makes no scroll container, so the sticky banner and ActionBar keep working. */
+  overflow-x: clip;
 }
 
 /* The banner (and on wide screens the toolbar) stays on screen: always show the next step. */
@@ -28,6 +31,7 @@
   margin: 0 auto;
   padding: var(--sp-3) var(--sp-3) var(--sp-5);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--sp-3);
 }
@@ -76,4 +80,21 @@
 .screen[data-presenter] .rules { max-width: none; }
 .screen[data-presenter][data-layout="wide"] .body {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Presenter: the idle toolbar fades (ActionBar data-idle); its band shows the page, not a pine slab. */
+.screen[data-presenter] .top { background-color: var(--bg); }
+.screen[data-presenter] .top::before {
+  /* The safe-area strip above the banner keeps the banner colour. */
+  content: "";
+  display: block;
+  height: env(safe-area-inset-top);
+  margin-top: calc(-1 * env(safe-area-inset-top));
+  background-color: var(--pine-deep);
+}
+
+/* Short screens (phone landscape, 200% zoom): a sticky banner would leave a sliver for the board.
+   It scrolls away instead; the ActionBar keeps the next step one tap away. */
+@media (max-height: 30rem) {
+  .top { position: static; }
 }

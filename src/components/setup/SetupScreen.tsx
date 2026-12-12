@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { HouseRulesPanel } from '../game/HouseRulesPanel';
 import { GiftTally } from './GiftTally';
+import { DrawProgressProvider } from './drawProgress';
 import { defaultTitle } from './names';
 import { OrderControls } from './OrderControls';
 import { PlayerEntry } from './PlayerEntry';
@@ -42,56 +43,58 @@ export function SetupScreen() {
   const setRules = (rules: Partial<Rules>) => dispatch({ type: 'SET_RULES', rules });
 
   return (
-    <div className={styles.screen}>
-      <div className={styles.content}>
-        <header className={styles.intro}>
-          <p className={styles.overline}>Getting ready</p>
-          <h1 className={styles.heading}>Set up the swap</h1>
-          <TitleField
-            value={state.title}
-            onCommit={(title) => dispatch({ type: 'SET_TITLE', title })}
-          />
-        </header>
+    <DrawProgressProvider>
+      <div className={styles.screen}>
+        <div className={styles.content}>
+          <header className={styles.intro}>
+            <p className={styles.overline}>Getting ready</p>
+            <h1 className={styles.heading}>Set up the swap</h1>
+            <TitleField
+              value={state.title}
+              onCommit={(title) => dispatch({ type: 'SET_TITLE', title })}
+            />
+          </header>
 
-        <section className={styles.section} aria-labelledby={playersId}>
-          <h2 id={playersId} className={styles.sectionTitle}>
-            <span className={styles.step} aria-hidden="true">
-              1
-            </span>
-            Players
-          </h2>
-          <PlayerEntry />
-          <PlayerList />
-          <GiftTally />
-        </section>
+          <section className={styles.section} aria-labelledby={playersId}>
+            <h2 id={playersId} className={styles.sectionTitle}>
+              <span className={styles.step} aria-hidden="true">
+                1
+              </span>
+              Players
+            </h2>
+            <PlayerEntry />
+            <PlayerList />
+            <GiftTally />
+          </section>
 
-        <section className={styles.section} aria-labelledby={orderId}>
-          <h2 id={orderId} className={styles.sectionTitle}>
-            <span className={styles.step} aria-hidden="true">
-              2
-            </span>
-            Order
-          </h2>
-          <OrderControls />
-        </section>
+          <section className={styles.section} aria-labelledby={orderId}>
+            <h2 id={orderId} className={styles.sectionTitle}>
+              <span className={styles.step} aria-hidden="true">
+                2
+              </span>
+              Order
+            </h2>
+            <OrderControls />
+          </section>
 
-        <section className={styles.section} aria-labelledby={rulesId}>
-          <h2 id={rulesId} className={styles.sectionTitle}>
-            <span className={styles.step} aria-hidden="true">
-              3
-            </span>
-            House rules
-          </h2>
-          <HouseRulesPanel
-            rules={state.rules}
-            phase={state.phase}
-            firstPlayerName={playerName(state, state.order[0]) || undefined}
-            onChange={setRules}
-          />
-        </section>
+          <section className={styles.section} aria-labelledby={rulesId}>
+            <h2 id={rulesId} className={styles.sectionTitle}>
+              <span className={styles.step} aria-hidden="true">
+                3
+              </span>
+              House rules
+            </h2>
+            <HouseRulesPanel
+              rules={state.rules}
+              phase={state.phase}
+              firstPlayerName={playerName(state, state.order[0]) || undefined}
+              onChange={setRules}
+            />
+          </section>
+        </div>
+        <StartBar />
       </div>
-      <StartBar />
-    </div>
+    </DrawProgressProvider>
   );
 }
 

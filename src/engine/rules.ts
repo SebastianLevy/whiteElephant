@@ -163,9 +163,29 @@ export function normalizeRules(partial: Partial<Rules>): Partial<Rules> {
   return out;
 }
 
-/** True when nothing stops a steal chain from going on forever (§2.1). */
+/**
+ * True when nothing stops a steal chain from going on forever (§2.1). A safe-after limit
+ * (`maxTimesRobbed`) also bounds chains: every regular-play steal raises the victim's
+ * `timesRobbed`, which never goes down, so there can be at most players × N steals.
+ */
 export function canChainForever(r: Rules): boolean {
-  return r.stealBack !== 'turn' && !r.oncePerGiftPerTurn && r.stealLimit === null && r.maxStealsPerTurn === null;
+  return (
+    r.stealBack !== 'turn' &&
+    !r.oncePerGiftPerTurn &&
+    r.stealLimit === null &&
+    r.maxStealsPerTurn === null &&
+    r.maxTimesRobbed === null
+  );
+}
+
+/**
+ * Help text for the safe-after (`maxTimesRobbed`) setting. Protection is regular play only (§2.4),
+ * so the copy says so whenever there is a final round.
+ */
+export function maxTimesRobbedHelp(n: number | null, finalRound: Rules['finalRound']): string {
+  if (n === null) return 'Anyone can be stolen from, any number of times.';
+  const base = `Someone who has lost ${plural(n, 'gift')} to steals can't be stolen from again`;
+  return finalRound === 'off' ? `${base}.` : `${base} until the final swap.`;
 }
 
 function plural(n: number, one: string, many: string = `${one}s`): string {
@@ -206,15 +226,25 @@ function lineText(line: RuleLine, r: Rules, first: string, forChange: boolean): 
       if (r.maxStealsPerTurn !== null) return `Max ${plural(r.maxStealsPerTurn, 'steal')} per turn`;
       return forChange ? 'No limit on steals per turn' : null;
     case 'robbed':
-      if (r.maxTimesRobbed !== null) return `Safe after losing ${plural(r.maxTimesRobbed, 'gift')}`;
+      if (r.maxTimesRobbed !== null) {
+        // Protection doesn't apply in the final round (§2.4); say so, or a swap looks like a bug.
+        const until = r.finalRound === 'off' ? '' : ' until the final swap';
+        return `Safe after losing ${plural(r.maxTimesRobbed, 'gift')}${until}`;
+      }
       return forChange ? 'Nobody is ever safe' : null;
     case 'final':
       if (r.finalRound === 'singleSwap') return `Final swap for ${first}`;
       if (r.finalRound === 'chain') return `Final swap chain for ${first}`;
       return 'No final swap';
     case 'finalFreeze':
-      if (!forChange) return null;
-      return r.finalRespectsFreeze ? 'Frozen gifts stay frozen in the final swap' : 'Frozen gifts thaw for the final swap';
+      if (forChange) {
+        return r.finalRespectsFreeze ? 'Frozen gifts stay frozen in the final swap' : 'Frozen gifts thaw for the final swap';
+      }
+      // The non-default "thaw" rule is shown whenever it can matter, so a FROZEN badge on a
+      // swappable gift in the final doesn't look like a bug. The default stays implicit.
+      return !r.finalRespectsFreeze && r.finalRound !== 'off' && r.stealLimit !== null
+        ? 'Frozen gifts thaw for the final swap'
+        : null;
   }
 }
 

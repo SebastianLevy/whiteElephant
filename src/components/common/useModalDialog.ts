@@ -63,6 +63,9 @@ export function useModalDialog({ onClose, initialFocus, closeOnBackdrop = true }
     const marked = dialog.querySelector<HTMLElement>('[data-autofocus]:not([data-autofocus="false"])');
     const target = marked ?? initialFocus?.current ?? dialog;
     target.focus({ preventScroll: true });
+    // The dialog itself never scrolls (its panel does). Undo anything showModal() or focus did,
+    // so a sheet can't open with its title pushed off the top of the screen.
+    dialog.scrollTop = 0;
     return () => {
       if (dialog.open) {
         try {

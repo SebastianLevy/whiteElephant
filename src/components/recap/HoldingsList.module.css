@@ -90,6 +90,8 @@
 }
 
 .giftName {
+  /* Shares the first line with the icon and wraps there, instead of dropping below it whole. */
+  flex: 1 1 10rem;
   min-width: 0;
   font-size: 1.125rem;
   overflow-wrap: anywhere;

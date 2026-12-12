@@ -33,11 +33,17 @@ import styles from './TvScreen.module.css';
 type Density = 'roomy' | 'cozy' | 'compact';
 const DENSITIES: readonly Density[] = ['roomy', 'cozy', 'compact'];
 
-/** §5.6: roomy (≤ 12 rows), cozy (≤ 18), compact (more). Returns an index into DENSITIES. */
-function densityIndex(rows: number): number {
-  if (rows <= 12) return 0;
-  if (rows <= 18) return 1;
-  return 2;
+/**
+ * §5.6: roomy (≤ 12 rows), cozy (≤ 18), compact (more). Returns an index into DENSITIES.
+ * Width counts too: 3 board columns at 150% leave each holder and gift a sliver ("H…", "Bar…"), so
+ * 3 columns are at least cozy, and the done screen's awards column takes them one step further.
+ * (The overflow check below only sees vertical overflow; ellipsis never overflows.)
+ */
+export function densityIndex(rows: number, cols: number = columnsFor(rows), done: boolean = false): number {
+  let i = rows <= 12 ? 0 : rows <= 18 ? 1 : 2;
+  if (cols >= 3) i = Math.max(i, 1);
+  if (done && cols >= 3) i += 1;
+  return Math.min(i, DENSITIES.length - 1);
 }
 
 /** §5.6: 2 columns up to 10 players, else 3. */
@@ -155,7 +161,8 @@ export function TvScreen() {
   const fitKey = `${rows}|${state.phase}|${view}|${viewport}`;
   const [fit, setFit] = useState({ key: fitKey, extra: 0 });
   const extra = fit.key === fitKey ? fit.extra : 0;
-  const index = Math.min(DENSITIES.length - 1, densityIndex(rows) + extra);
+  const done = state.phase === 'done';
+  const index = Math.min(DENSITIES.length - 1, densityIndex(rows, cols, done) + extra);
   const density = DENSITIES[index] ?? 'compact';
   const middleRef = useRef<HTMLDivElement>(null);
 

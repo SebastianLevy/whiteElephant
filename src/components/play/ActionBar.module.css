@@ -44,19 +44,56 @@
 .bar[data-layout="toolbar"] .primary,
 .bar[data-layout="toolbar"] .secondary { flex: 0 1 16rem; }
 
-.keepLabel {
-  display: block;
+/* Labels stay on one line ("Open a / gift" wrapping looked broken); the bar trims icons instead. */
+.primary > span,
+.secondary > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Final: "Keep" over the gift name, which wraps to two lines before it truncates. */
+.primary.keep > span { white-space: normal; }
+.keepLabel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.15;
+}
+.keepVerb { white-space: nowrap; }
+.keepGift {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+}
+.primary.keep { padding-block: var(--sp-2); }
+
 .undo { flex-shrink: 0; }
 
-/* Presenter on a mouse: the bar fades away after 4s idle; it stays while focused. */
+/* Presenter on a mouse: the controls fade away after 4s idle; they stay while focused. The bar keeps
+   its height (the board must not jump on every mouse move) but its band turns to the page colour. */
+.inner { transition: opacity var(--dur-3) var(--ease-out); }
 .bar[data-idle]:not(:focus-within) {
-  opacity: 0;
+  background-color: var(--bg);
+  border-color: transparent;
   pointer-events: none;
+}
+.bar[data-idle]:not(:focus-within) .inner { opacity: 0; }
+
+/* Short screens: a slimmer bar leaves room for the board. */
+@media (max-height: 30rem) {
+  .bar[data-layout="bar"] { padding-block: var(--sp-1) max(var(--sp-1), env(safe-area-inset-bottom)); }
+  .bar[data-layout="bar"] .primary,
+  .bar[data-layout="bar"] .secondary { min-height: var(--tap); padding-block: var(--sp-1); }
 }
 
 /* Narrow phones (360px): keep both actions on one line, labels first, icons go. */
@@ -68,11 +105,17 @@
     font-size: var(--fs-md);
   }
 }
+@media (max-width: 30rem) {
+  /* Keep's label needs the room more than the check mark does. */
+  .bar[data-layout="bar"] .keep svg { display: none; }
+}
 @media (max-width: 25rem) {
+  .bar[data-layout="bar"] .primary svg,
   .bar[data-layout="bar"] .secondary svg { display: none; }
 }
 @media (max-width: 22.5rem) {
   .bar[data-layout="bar"] { padding-inline: var(--sp-2); }
-  .bar[data-layout="bar"] .primary svg { display: none; }
+  .bar[data-layout="bar"] .primary,
+  .bar[data-layout="bar"] .secondary { padding-inline: var(--sp-2); }
   .inner { gap: var(--sp-1); }
 }

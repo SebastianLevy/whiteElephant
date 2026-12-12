@@ -8,6 +8,8 @@ import styles from './Toast.module.css';
  * anywhere without a provider. Bottom-center above the ActionBar, data-surface="inverse".
  * Undo toasts last 6s, others 4s. Timers pause while a toast is hovered or focused.
  *
+ * At most 3 stay on screen (2 on phones and short screens), newest last.
+ *
  * Toasts are not announced: the app has exactly one live region (§5.9). Callers that need a
  * message spoken also call useAnnounce().
  *
@@ -17,6 +19,14 @@ import styles from './Toast.module.css';
  */
 
 const MAX_VISIBLE = 3;
+/** On a phone (or a short screen) three stacked toasts cover the board; keep at most two. */
+const MAX_VISIBLE_SMALL = 2;
+const SMALL_SCREEN_QUERY = '(max-width: 30rem), (max-height: 40rem)';
+
+function maxVisible(): number {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return MAX_VISIBLE;
+  return window.matchMedia(SMALL_SCREEN_QUERY).matches ? MAX_VISIBLE_SMALL : MAX_VISIBLE;
+}
 const DURATION_WITH_ACTION = 6000;
 const DURATION_PLAIN = 4000;
 
@@ -55,7 +65,7 @@ function showToast(o: ToastOptions): number {
     ...(o.action ? { action: o.action } : {}),
   };
   // Newest last; only the most recent few stay on screen.
-  items = [...items, item].slice(-MAX_VISIBLE);
+  items = [...items, item].slice(-maxVisible());
   emit();
   return item.id;
 }
@@ -101,8 +111,21 @@ export function ToastHost() {
   );
 }
 
+/**
+ * Where focus goes when a toast closes under it (WCAG 2.4.3): back where it came from, else the
+ * screen's main action (`data-primary-action`), so a keyboard host never lands on <body>.
+ */
+function restoreFocus(from: HTMLElement | null): void {
+  const target =
+    from && from.isConnected && !from.closest('[inert]')
+      ? from
+      : document.querySelector<HTMLElement>('[data-primary-action]');
+  target?.focus({ preventScroll: true });
+}
+
 function ToastView({ item }: { item: ToastItem }) {
   const paused = useRef({ hover: false, focus: false });
+  const cameFrom = useRef<HTMLElement | null>(null);
   const remaining = useRef(item.durationMs);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -140,7 +163,11 @@ function ToastView({ item }: { item: ToastItem }) {
       className={styles.toast}
       onPointerEnter={(e) => e.pointerType === 'mouse' && pause('hover')}
       onPointerLeave={(e) => e.pointerType === 'mouse' && resume('hover')}
-      onFocus={() => pause('focus')}
+      onFocus={(e) => {
+        const prev = e.relatedTarget as HTMLElement | null;
+        if (prev && !e.currentTarget.contains(prev)) cameFrom.current = prev;
+        pause('focus');
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) resume('focus');
       }}
@@ -150,15 +177,26 @@ function ToastView({ item }: { item: ToastItem }) {
         <button
           type="button"
           className={styles.action}
-          onClick={() => {
+          onClick={(e) => {
+            const hadFocus = e.currentTarget.contains(document.activeElement);
             dismissToast(item.id);
             item.action?.onClick();
+            if (hadFocus) restoreFocus(cameFrom.current);
           }}
         >
           {item.action.label}
         </button>
       ) : null}
-      <button type="button" className={styles.dismiss} aria-label="Dismiss" onClick={() => dismissToast(item.id)}>
+      <button
+        type="button"
+        className={styles.dismiss}
+        aria-label="Dismiss"
+        onClick={(e) => {
+          const hadFocus = e.currentTarget.contains(document.activeElement);
+          dismissToast(item.id);
+          if (hadFocus) restoreFocus(cameFrom.current);
+        }}
+      >
         <Icon name="x" size={20} />
       </button>
     </li>

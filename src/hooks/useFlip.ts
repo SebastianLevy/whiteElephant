@@ -16,15 +16,34 @@ function depsChanged(prev: DependencyList | null, next: DependencyList): boolean
   return next.some((d, i) => !Object.is(d, prev[i]));
 }
 
+/**
+ * The cache key for a `data-flip-id` element: the id scoped by its nearest `data-board` ancestor.
+ * The same gift can be on screen twice at once (the players column and the gift grid side by side),
+ * and keying by id alone would diff each copy against the other's rect, so nothing would move.
+ */
+export function flipKey(el: HTMLElement): string | null {
+  const id = el.dataset.flipId;
+  if (!id) return null;
+  const board = el.parentElement?.closest<HTMLElement>('[data-board]')?.dataset.board ?? '';
+  return `${board}\u0000${id}`;
+}
+
+function flipElements(container: HTMLElement): { el: HTMLElement; key: string }[] {
+  const out: { el: HTMLElement; key: string }[] = [];
+  for (const el of container.querySelectorAll<HTMLElement>('[data-flip-id]')) {
+    const key = flipKey(el);
+    if (key !== null) out.push({ el, key });
+  }
+  return out;
+}
+
 /** Positions relative to the container's content box, so page and container scrolling don't count as moves. */
-function measure(container: HTMLElement): Map<string, Box> {
+function measure(container: HTMLElement, els: readonly { el: HTMLElement; key: string }[]): Map<string, Box> {
   const origin = container.getBoundingClientRect();
   const out = new Map<string, Box>();
-  for (const el of container.querySelectorAll<HTMLElement>('[data-flip-id]')) {
-    const id = el.dataset.flipId;
-    if (!id) continue;
+  for (const { el, key } of els) {
     const r = el.getBoundingClientRect();
-    out.set(id, {
+    out.set(key, {
       x: r.left - origin.left + container.scrollLeft,
       y: r.top - origin.top + container.scrollTop,
     });
@@ -49,6 +68,7 @@ function flashRing(el: HTMLElement, timers: Map<HTMLElement, number>): void {
 
 /**
  * FLIP-animates children with `data-flip-id` inside `containerRef` when `deps` change.
+ * Elements are matched by id within their nearest `data-board` ancestor (see flipKey).
  * Rects are cached after every commit and diffed against the next commit whose deps changed.
  * Transform only, 520ms, `el.animate` feature-detected; skipped if the viewport resized.
  * Under reduced motion adds `.flash-ring` (600ms) to moved elements instead.
@@ -81,22 +101,22 @@ export function useFlip(containerRef: RefObject<HTMLElement | null>, deps: Depen
     const vp = { w: window.innerWidth, h: window.innerHeight };
     const sameViewport = viewport.current !== null && viewport.current.w === vp.w && viewport.current.h === vp.h;
     const before = rects.current;
-    const after = measure(container);
+    const els = flipElements(container);
+    const after = measure(container, els);
     if (!changed && before) {
       // An unrelated re-render mid-FLIP: keep the animated elements' layout targets, not their transformed rects.
-      for (const [id, anim] of running.current) {
-        const target = before.get(id);
-        if (anim.playState === 'finished' || !target) running.current.delete(id);
-        else after.set(id, target);
+      for (const [key, anim] of running.current) {
+        const target = before.get(key);
+        if (anim.playState === 'finished' || !target) running.current.delete(key);
+        else after.set(key, target);
       }
     }
 
     if (changed && enabled && before && sameViewport) {
-      for (const el of container.querySelectorAll<HTMLElement>('[data-flip-id]')) {
-        const id = el.dataset.flipId;
-        const from = id ? before.get(id) : undefined;
-        const to = id ? after.get(id) : undefined;
-        if (!id || !from || !to) continue;
+      for (const { el, key } of els) {
+        const from = before.get(key);
+        const to = after.get(key);
+        if (!from || !to) continue;
         const dx = from.x - to.x;
         const dy = from.y - to.y;
         if (Math.abs(dx) < MIN_DELTA_PX && Math.abs(dy) < MIN_DELTA_PX) continue;
@@ -107,7 +127,7 @@ export function useFlip(containerRef: RefObject<HTMLElement | null>, deps: Depen
             [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
             { duration: FLIP_DURATION_MS, easing: FLIP_EASING },
           );
-          running.current.set(id, anim);
+          running.current.set(key, anim);
         }
       }
     }

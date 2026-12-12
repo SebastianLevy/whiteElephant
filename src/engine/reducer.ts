@@ -181,7 +181,7 @@ interface MoveContext {
 
 type MoveExtras = Pick<
   MoveRecord,
-  'giftId' | 'otherGiftId' | 'fromId' | 'toId' | 'chainPos' | 'stealCountAfter' | 'froze' | 'changes'
+  'giftId' | 'otherGiftId' | 'fromId' | 'toId' | 'chainPos' | 'stealCountAfter' | 'froze' | 'limitAt' | 'changes'
 >;
 
 function pushMove(
@@ -209,6 +209,7 @@ function pushMove(
   if (extras.chainPos !== undefined) m.chainPos = extras.chainPos;
   if (extras.stealCountAfter !== undefined) m.stealCountAfter = extras.stealCountAfter;
   if (extras.froze !== undefined) m.froze = extras.froze;
+  if (extras.limitAt !== undefined) m.limitAt = extras.limitAt;
   if (extras.changes !== undefined) m.changes = extras.changes;
   d.moves = [...d.moves, m];
 }
@@ -231,7 +232,10 @@ function assertUniqueName(s: GameState, name: string, exceptId?: PlayerId): void
   const key = name.toLowerCase();
   for (const p of Object.values(s.players)) {
     if (p.id === exceptId || !(p.active || p.leftEarly)) continue;
-    if (p.name.toLowerCase() === key) reject('DUPLICATE_NAME', `${p.name} is already in the game.`);
+    if (p.name.toLowerCase() !== key) continue;
+    // Names of players who left stay reserved so history stays unambiguous; say why, though.
+    if (!p.active) reject('DUPLICATE_NAME', `${p.name} left the game earlier. Use a different name (e.g. "${p.name} 2").`);
+    reject('DUPLICATE_NAME', `${p.name} is already in the game.`);
   }
 }
 
@@ -503,6 +507,7 @@ function reduce(s: GameState, e: LoggedEvent, eventIndex: number): GameState {
         chainPos: turn.steals,
         stealCountAfter: gift.stealCount,
         froze: limit !== null && gift.stealCount === limit,
+        limitAt: limit,
       });
       return d;
     }
@@ -564,6 +569,7 @@ function reduce(s: GameState, e: LoggedEvent, eventIndex: number): GameState {
         fromId: holder,
         stealCountAfter: gift.stealCount,
         froze: limit !== null && gift.stealCount === limit,
+        limitAt: limit,
       });
       if (d.rules.finalRound === 'chain') final.actorId = holder;
       else finishFinal(d);

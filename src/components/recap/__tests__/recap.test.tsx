@@ -264,3 +264,24 @@ describe('RecapScreen', () => {
     expect(screen.getByRole('button', { name: 'Back to board' })).toBeInTheDocument();
   });
 });
+
+// ---------- QA fixes ----------
+
+describe('dates from a damaged save never crash a screen (F19)', () => {
+  it('the formatters fall back on out-of-range times', async () => {
+    const { formatDateSafe, isoDate, longDateLabel, backupFilename, UNKNOWN_DATE } = await import('../recapFormat');
+    expect(shortDateLabel(1e17)).toBe(UNKNOWN_DATE);
+    expect(longDateLabel(Number.NaN)).toBe(UNKNOWN_DATE);
+    expect(formatDateSafe(new Intl.DateTimeFormat('en-US'), -9e15)).toBe(UNKNOWN_DATE);
+    expect(isoDate(1e17)).toBeUndefined();
+    expect(backupFilename('Office Swap', 1e17)).toBe('white-elephant-office-swap-undated.json');
+    expect(shortDateLabel(Date.UTC(2026, 11, 18, 12), Date.UTC(2026, 0, 1))).toMatch(/18/);
+  });
+
+  it('RecapScreen renders a game stamped at 1e17 instead of throwing', () => {
+    const store = createGameStore({ storage: memoryStorage(), channel: null, lock: null, now: () => 1e17 });
+    renderWithStore(<RecapScreen />, { store, events: doneWithExtras });
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.getByText('Date unknown')).toBeInTheDocument();
+  });
+});

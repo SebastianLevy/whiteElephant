@@ -70,7 +70,7 @@ Codename **"Under the Tree"**. This is the contract for every engineer on the pr
 **Guarantees (tests must check these):**
 - **Open is always legal in `playing`.** Invariant 5c holds: `wrappedCount ≥ order.length − turn.index ≥ 1`. Every event that could break it is rejected: late join without a gift, removing a gift, and so on.
 - **Chains terminate under `stealBack:'turn'`.** Every steal adds a new `(victim, gift)` pair to `takenFrom`. A victim can only get a gift back by stealing it, because TRADE is post-game and leaving is not allowed mid-chain. So no pair repeats, and a chain has at most players × gifts steals.
-- `canChainForever(r)` is `stealBack !== 'turn' && !oncePerGiftPerTurn && stealLimit === null && maxStealsPerTurn === null`. When it is true, the settings UI shows "Without these limits a chain can go on forever."
+- `canChainForever(r)` is `stealBack !== 'turn' && !oncePerGiftPerTurn && stealLimit === null && maxStealsPerTurn === null && maxTimesRobbed === null`. (A safe-after limit bounds a turn too: every regular-play steal raises the victim's `timesRobbed`, which never goes down, so there are at most players × N steals.) When it is true, the settings UI shows "Without these limits a chain can go on forever."
 
 ### 2.2 Rule settings (`Rules`)
 
@@ -132,7 +132,7 @@ Non-candidates are not listed at all. A candidate is **legal** iff its reasons l
 - **`canSteal(s)`:**
   - `{ok:false, reason:'none-opened'}` when there are no candidates. Copy: "Nothing to steal yet. Open one!"
   - `'turn-cap'` when the cap has been reached. Copy: "That's {n} steals this turn. Time to open one."
-  - `'all-blocked'` when there are candidates but none is legal. Copy: "Everything's frozen or off-limits. Open one!"
+  - `'all-blocked'` when there are candidates but none is legal. The copy names the real cause: every candidate `frozen` → "Everything's frozen. Open one!"; every candidate `frozen` or `offLimits` → "Everything's frozen or off-limits. Open one!"; otherwise (steal-back, once-per-turn, safe-after) → "Nothing can be stolen right now. Open one!"
 - **Frozen mid-chain:** the steal that reaches the limit freezes the gift. The thief keeps it, and the chain continues with the victim.
 
 ### 2.4 Final round
@@ -149,7 +149,7 @@ Non-candidates are not listed at all. A candidate is **legal** iff its reasons l
   - `G.stealCount++`, and `P.stealCount` is unchanged;
   - `players[H].timesRobbed++`;
   - `final.takenGiftIds.push(G)` and `final.swaps++`;
-  - it records the move with `giftId=G`, `otherGiftId=P`, `fromId=H`, `stealCountAfter=G.stealCount` and `froze = stealLimit!==null && G.stealCount===stealLimit`.
+  - it records the move with `giftId=G`, `otherGiftId=P`, `fromId=H`, `stealCountAfter=G.stealCount`, `froze = stealLimit!==null && G.stealCount===stealLimit` and `limitAt = stealLimit`.
 
   After the swap, `'singleSwap'` goes to `done`. `'chain'` sets `final.actorId = H`.
 - **FINAL_KEEP** goes to `done`. **END_GAME** ("The host wrapped it up") also goes to `done`.
@@ -164,7 +164,7 @@ Non-candidates are not listed at all. A candidate is **legal** iff its reasons l
 | E1 | < 2 active players | START rejected: `NOT_ENOUGH_PLAYERS`. |
 | E2 | Gifts < players | START rejected: `NOT_ENOUGH_GIFTS`. The UI shows "Add {k} more gift(s) or remove a player." Possible because of `bringsGift:false`. |
 | E3 | Gifts > players | Allowed. The recap lists "Still under the tree: Gift #n (wrapping)". |
-| E4 | Names | Normalized: trim, collapse internal whitespace, truncate to 40. Empty after normalizing gives `EMPTY_NAME`. A case-insensitive clash with any player where `active \|\| leftEarly` gives `DUPLICATE_NAME`. |
+| E4 | Names | Normalized: trim, collapse internal whitespace, truncate to 40. Empty after normalizing gives `EMPTY_NAME`. A case-insensitive clash with any player where `active \|\| leftEarly` gives `DUPLICATE_NAME`: "{name} is already in the game." for an active player, and "{name} left the game earlier. Use a different name (e.g. "{name} 2")." for one who left. |
 | E5 | Late arrival (`ADD_PLAYER` in `playing`) | Appended to the end of `order`, with `lateJoin=true` and a `lateJoin` move. With `bringsGift` (the default), a wrapped gift is added. Without one, the join is allowed only if `wrapped ≥ stillToOpen + 1`; otherwise `NOT_ENOUGH_GIFTS` ("Not enough gifts for another player. Add a gift first."). Rejected in `final` and `done` (`WRONG_PHASE`). |
 | E6 | Late gift (`ADD_GIFT` in `playing`) | Allowed at any time in playing, mid-chain included. Logs a `lateGift` move. |
 | E7 | Remove in setup | `active=false` and removed from `order`. With `removeGift:true`, the lowest-numbered wrapped gift with `addedWithId === player` is deleted. Without it, that gift stays in the pool. No confirm; the UI shows an undo toast. |
@@ -283,6 +283,7 @@ export interface MoveRecord {
   chainPos?: number;        // steal: 1-based steal index within the turn
   stealCountAfter?: number; // steal / finalSwap
   froze?: boolean;          // steal / finalSwap: this move froze the gift
+  limitAt?: number | null;  // steal / finalSwap: rules.stealLimit when the move was made; narration reads this, not the current rule
   changes?: Partial<GameRules>; // rules: the game-rule keys that changed, with new values
   at: number;               // epoch ms (from event)
 }
@@ -530,9 +531,9 @@ export function recapText(s: GameState, dateLabel: string): string;
 | SET_RULES | setup, playing, final | `validateRules` → INVALID_RULES; finalRound change in final → INVALID_RULES; no change → INVALID_RULES; done → WRONG_PHASE | merge `normalizeRules` | playing/final with game-key changes: `rules` (`actorId:null`, `changes`) |
 | START_GAME | setup | `canStart` → its code | `phase='playing'`, `turn=freshTurn(0)` | `start` (order[0], stage 'start') |
 | OPEN | playing | UNKNOWN_GIFT; not wrapped → GIFT_NOT_WRAPPED | opened; `holderId=openedById=actor`; `holders=[actor]`; `openIndex=nextOpenIndex++`; label normalized ≤ 60; emoji ≤ 8. Then `advance()` | `open` (actor, giftId) |
-| STEAL | playing | UNKNOWN_GIFT; not a candidate → ILLEGAL_STEAL; reasons → ILLEGAL_STEAL + reasons | per §2.3 / below | `steal` (thief, giftId, fromId, chainPos, stealCountAfter, froze) |
+| STEAL | playing | UNKNOWN_GIFT; not a candidate → ILLEGAL_STEAL; reasons → ILLEGAL_STEAL + reasons | per §2.3 / below | `steal` (thief, giftId, fromId, chainPos, stealCountAfter, froze, limitAt) |
 | DEFER_TURN | playing | !canDefer → CANNOT_DEFER | E11 | `defer` (deferred player) |
-| FINAL_SWAP | final | UNKNOWN_GIFT; not a candidate or has reasons → ILLEGAL_SWAP (+reasons) | §2.4 | `finalSwap` (actor, giftId=G, otherGiftId=P, fromId=H, stealCountAfter, froze) |
+| FINAL_SWAP | final | UNKNOWN_GIFT; not a candidate or has reasons → ILLEGAL_SWAP (+reasons) | §2.4 | `finalSwap` (actor, giftId=G, otherGiftId=P, fromId=H, stealCountAfter, froze, limitAt) |
 | FINAL_KEEP | final | — | done | `finalKeep` (actor, giftId held) |
 | END_GAME | final | — | done | `endGame` (`actorId:null`) |
 | EDIT_GIFT | any | E17 → UNKNOWN_GIFT / INVALID_EDIT / UNKNOWN_PLAYER | fields | none |
@@ -604,7 +605,7 @@ export interface GameStore {
   undo(): Result<void>;
   redo(): Result<void>;
   rewindTo(cursor: number): Result<void>;
-  newGame(opts?: { carryCrew?: boolean }): void;   // archives current, saves prefs.lastCrew, RESET
+  newGame(opts?: { carryCrew?: boolean }): void;   // archives current, saves prefs.lastCrew (only if it started), RESET
   exportJson(): string;                             // {app:'white-elephant', schemaVersion:1, exportedAt, doc}
   importJson(json: string): Result<void>;           // validates, archives current, replaces doc
   listArchive(): ArchiveEntry[];
@@ -636,7 +637,7 @@ export function newSeed(): number;          // crypto.getRandomValues(new Uint32
 - `GAME_KEY = 'whiteElephant:game'` holds `{schemaVersion: 1, doc}`. `SCHEMA_VERSION = 1`.
 - `ARCHIVE_KEY = 'whiteElephant:archive'` holds `ArchiveEntry[]`, newest first, with at most 5 entries. `ArchiveEntry = { id, title, createdAt, archivedAt, doc }`. Only docs whose events include START_GAME are archived.
 - `BACKUP_PREFIX = 'whiteElephant:backup:'` holds raw unreadable saves. Keep at most 3, newest by timestamp.
-- `save(storage, doc): { ok: true } | { ok: false; message: string }`. Called synchronously after every change on the controller. On failure: drop the oldest archive entry and retry once, then set `storageWarning` = "Couldn't save on this device. Download a backup from Settings."
+- `save(storage, doc): { ok: true; droppedArchive?: string } | { ok: false; message: string }`. Called synchronously after every change on the controller. On failure: first remove `BACKUP_PREFIX` keys (oldest first, retrying after each); then drop the oldest archive entry and retry once. If that retry still fails, write the archive back as it was (never drain Past games one entry per move) and set `storageWarning` = "Couldn't save on this device. Download a backup from Settings." A save that succeeded only by dropping an entry returns `droppedArchive` (its title), and the store sets `storageWarning` to a one-time notice naming it, cleared by the next good save.
 - `load(storage, migrations = MIGRATIONS): { doc: GameDoc | null; notice }`:
   - Missing: `null`, no notice.
   - Unparseable, wrong shape (`isGameDocShape`), or `schemaVersion > 1`: copy the raw value to `BACKUP_PREFIX+ts`, return null, and set the notice to `'corrupt'` or `'tooNew'`. The store starts a fresh doc, which then overwrites `GAME_KEY` (the raw value is safe in the backup).
@@ -657,7 +658,7 @@ export interface Prefs {
   decisionTimerSec: number | null; // null; options 30 / 60 / 120
   presenter: boolean;         // false
   tvScreen: 'dark' | 'light'; // 'dark'
-  lastCrew: Crew | null;      // null
+  lastCrew: Crew | null;      // null. The controller writes it when a game starts or reaches done (live APPLY/REDO), and newGame writes it only for a started game.
 }
 export const PREFS_KEY = 'whiteElephant:prefs';
 export function getPrefs(): Prefs;
@@ -685,7 +686,7 @@ export function createMemoryLockHub(): { create(): ControlLock };         // tes
 **Roles**
 - With `wantsControl`, the store requests the lock without waiting.
   - If the lock is granted, the store is the **controller**.
-  - If not, it is a **follower** and queues a waiting request, so it is promoted automatically when the controller tab closes.
+  - If not, it is a **follower** and queues a waiting request, so it is promoted automatically when the controller tab closes. On promotion it adopts the saved doc only if it is newer by the adoption rule below (the old controller broadcasts even when its saves fail, so a follower can be ahead of storage); otherwise it saves its own doc (archiving a different, older saved game). Either way it then posts `doc`, so every window converges.
   - A follower shows the banner "Open in another tab · Take over". Take over calls `takeControl()`, which steals the lock; the old controller's `onLost` makes it a follower.
 - With no lock API (`lock === null`), every window is a controller.
 - The TV route (`wantsControl:false`) is always a follower.
@@ -904,7 +905,7 @@ One scrolling page with three sections and a sticky StartBar. No snow.
 
 **HistoryDrawer and MoveTimeline** (`components/game/MoveTimeline.tsx`, P1)
 - Moves are grouped as "Turn {n}", "Final turn" and "After the game", and use `narrateMove` with icons.
-- With an `onRewind` prop, tapping an entry offers "Rewind to here", behind the confirm "Rewind to after this move? You can redo." It calls `rewindTo(eventIndex+1)`.
+- With an `onRewind` prop, tapping an entry offers "Rewind to here", behind the confirm "Rewind to after this move? You can redo." It calls `rewindTo` just after the move and any `EDIT_GIFT` events that directly follow it (never past the cursor), so a name typed for that gift survives.
 
 **SettingsSheet** (E; mounted by App)
 - Theme (Segmented), Motion, Snow, Sound, Haptics (only if `canBuzz()`) and Decision timer.
@@ -980,11 +981,12 @@ One scrolling page with three sections and a sticky StartBar. No snow.
    - if `oncePerGiftPerTurn`: "Each gift once per turn";
    - else by `stealBack`: 'turn' → "No stealing back this turn"; 'immediate' → "No instant steal-backs"; 'off' → "Steal-backs allowed".
 3. If `maxStealsPerTurn` is set: "Max {n} steal(s) per turn".
-4. If `maxTimesRobbed` is set: "Safe after losing {n} gift(s)".
+4. If `maxTimesRobbed` is set: "Safe after losing {n} gift(s)", plus " until the final swap" when `finalRound !== 'off'` (protection is regular play only, §2.4).
 5. The final round:
    - 'singleSwap': "Final swap for {first ?? 'player 1'}";
    - 'chain': "Final swap chain for {first ?? 'player 1'}";
    - 'off': "No final swap".
+6. If `!finalRespectsFreeze && finalRound !== 'off' && stealLimit !== null`: "Frozen gifts thaw for the final swap" (the default stays implicit).
 
 Defaults give `["Freezes after 3 steals", "Each gift once per turn", "Final swap for Maya"]`.
 

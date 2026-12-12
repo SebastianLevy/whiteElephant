@@ -21,6 +21,9 @@ export interface StealFxProps {
   boardRef: RefObject<HTMLElement | null>;
 }
 
+const STALE_UNDO = 'Only the latest move can be undone here. Use History to rewind.';
+const STALE_REDO = 'Something changed since, so there is nothing to redo here.';
+
 /** Classes added for one animation and removed afterwards (global classes from motion.css / utilities.css). */
 const FX_MS = 700;
 
@@ -118,7 +121,11 @@ function decorate(root: HTMLElement | null, m: MoveRecord): void {
  * - FLIP of the gift between player rows (flash ring under reduced motion), notch pop, seal stamp
  *   and frost on a freeze, rise-in on an open; buzz on a steal, a chime on a freeze (prefs permitting).
  * - Toasts for the host's own moves, with an Undo that acts only while that move is still the last
- *   event; "Redo history cleared" when a new move discarded redo steps.
+ *   event; "Redo history cleared" when a new move discarded redo steps. There is only ever ONE move
+ *   toast: each move replaces the last one's, and it goes as soon as its Undo can no longer act (any
+ *   later event, undo or rewind), so no stale Undo lingers to do nothing.
+ * - After an undo or rewind, that same slot offers Redo (phones have no Redo key), which acts only
+ *   while nothing else has changed since.
  * - One live announcement per move: narrateMove + narrateNext; after undo, "Undone. " + narrateNext.
  */
 export function StealFx({ fx, state, boardRef }: StealFxProps) {
@@ -137,19 +144,33 @@ export function StealFx({ fx, state, boardRef }: StealFxProps) {
     latest.current = { fx, state, prefs };
   });
   const handled = useRef<number | null>(fx?.n ?? null);
-  // The Undo toast of the latest move: it goes away once that move is undone some other way.
-  const moveToast = useRef<number | null>(null);
+  /**
+   * The one move toast (Undo after a move, Redo after an undo/rewind) and the doc cursor at which its
+   * action is valid. It goes away as soon as the cursor moves on.
+   */
+  const moveToast = useRef<{ id: number; cursor: number } | null>(null);
+  /** Doc cursor at the previous change, to know how far an undo or rewind went back. */
+  const lastCursor = useRef(store.getSnapshot().doc.cursor);
 
   useLayoutEffect(() => {
     const { fx: cur, state: s, prefs: p } = latest.current;
     if (!cur || handled.current === cur.n) return;
     handled.current = cur.n;
     const { change, move: m } = cur;
+    const snapNow = store.getSnapshot();
+    const cursor = snapNow.doc.cursor;
+    const prevCursor = lastCursor.current;
+    lastCursor.current = cursor;
 
-    if (!change.forward && moveToast.current !== null) {
-      toast.dismiss(moveToast.current);
+    // The doc moved on: the old Undo/Redo can't act any more, so it must not stay on screen.
+    if (moveToast.current !== null && moveToast.current.cursor !== cursor) {
+      toast.dismiss(moveToast.current.id);
       moveToast.current = null;
     }
+    const replaceMoveToast = (show: () => number) => {
+      if (moveToast.current !== null) toast.dismiss(moveToast.current.id);
+      moveToast.current = { id: show(), cursor };
+    };
 
     if (m) say(`${narrateMove(s, m)} ${narrateNext(s)}`.trim());
     else if (change.kind === 'undo') say(COPY.undonePrefix + narrateNext(s));
@@ -165,18 +186,43 @@ export function StealFx({ fx, state, boardRef }: StealFxProps) {
       const text = m ? toastText(s, m) : null;
       if (m && text) {
         const eventIndex = m.eventIndex;
-        moveToast.current = toast.show({
-          message: text,
-          action: {
-            label: COPY.undo,
-            onClick: () => {
-              const snap = store.getSnapshot();
-              if (snap.canUndo && snap.doc.cursor === eventIndex + 1) store.undo();
+        replaceMoveToast(() =>
+          toast.show({
+            message: text,
+            action: {
+              label: COPY.undo,
+              onClick: () => {
+                const snap = store.getSnapshot();
+                if (snap.canUndo && snap.doc.cursor === eventIndex + 1) store.undo();
+                else toast.show({ message: STALE_UNDO });
+              },
             },
-          },
-        });
+          }),
+        );
       }
       if (change.clearedRedo > 0) toast.show({ message: COPY.redoCleared });
+    } else if ((change.kind === 'undo' || change.kind === 'rewind') && snapNow.canRedo && prevCursor > cursor) {
+      // Redo for touch hosts: back to where the doc was, one tap. Valid only while nothing changed.
+      const back = prevCursor - cursor;
+      const at = cursor;
+      replaceMoveToast(() =>
+        toast.show({
+          message: change.kind === 'undo' ? 'Undone.' : `Rewound ${back === 1 ? '1 step' : `${back} steps`}.`,
+          action: {
+            label: 'Redo',
+            onClick: () => {
+              if (store.getSnapshot().doc.cursor !== at) {
+                toast.show({ message: STALE_REDO });
+                return;
+              }
+              for (let i = 0; i < back; i++) {
+                const r = store.redo();
+                if (!r.ok) break;
+              }
+            },
+          },
+        }),
+      );
     }
   }, [fx?.n, boardRef, say, store, toast]);
 

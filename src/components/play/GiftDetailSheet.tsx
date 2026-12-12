@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
-import { reasonText } from '../../engine/narrate';
+import { reasonText, stealCountText } from '../../engine/narrate';
 import { EMOJI_MAX, LABEL_MAX, WRAPPING_MAX } from '../../engine/reducer';
 import {
   actorId,
@@ -31,12 +31,6 @@ export interface GiftDetailSheetProps {
   onTake: (giftId: GiftId) => void;
 }
 
-function stealCount(state: GameState, c: number | undefined): string {
-  const n = c ?? 0;
-  const limit = state.rules.stealLimit;
-  return limit === null || n > limit ? `${n}×` : `${n}/${limit}`;
-}
-
 /** One step of the gift's journey: "Opened by Sam", "Taken by Priya (1/3)". */
 function journeyStep(state: GameState, m: MoveRecord, giftId: GiftId): string | null {
   const name = (id: PlayerId | null | undefined) => playerName(state, id) || 'someone';
@@ -45,10 +39,10 @@ function journeyStep(state: GameState, m: MoveRecord, giftId: GiftId): string | 
     case 'open':
       return `Opened by ${name(m.actorId)}`;
     case 'steal':
-      return `Taken by ${name(m.actorId)} (${stealCount(state, m.stealCountAfter)}${frozen})`;
+      return `Taken by ${name(m.actorId)} (${stealCountText(state, m)}${frozen})`;
     case 'finalSwap':
       return m.giftId === giftId
-        ? `Swapped to ${name(m.actorId)} (${stealCount(state, m.stealCountAfter)}${frozen})`
+        ? `Swapped to ${name(m.actorId)} (${stealCountText(state, m)}${frozen})`
         : `Swapped to ${name(m.fromId)}`;
     case 'trade':
       return m.giftId === giftId ? `Traded to ${name(m.toId)}` : `Traded to ${name(m.fromId)}`;

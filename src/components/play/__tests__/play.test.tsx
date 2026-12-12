@@ -2,15 +2,15 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { replay } from '../../../engine/replay';
-import type { GameEvent } from '../../../engine/types';
+import type { GameDoc, GameEvent } from '../../../engine/types';
 import { subscribeAnnouncements } from '../../../hooks/useAnnounce';
 import { isApplePlatform } from '../../../hooks/useHotkeys';
 import { setPrefs } from '../../../store/prefs';
-import { finalRound, midChainFrozen, turnStart } from '../../../test/fixtures';
+import { finalRound, midChainFrozen, setup4 as setup4Events, turnStart } from '../../../test/fixtures';
 import { renderWithStore } from '../../../test/renderWithStore';
 import { MoveTimeline } from '../../game/MoveTimeline';
 import { PlayerBoard } from '../../game/PlayerBoard';
-import { PlayScreen } from '../PlayScreen';
+import { PlayScreen, rewindTarget } from '../PlayScreen';
 import { SettingsSheet } from '../SettingsSheet';
 
 // ---------- helpers ----------
@@ -201,8 +201,11 @@ describe('PlayScreen: stealing', () => {
     const frozen = screen.getByRole('button', { name: "Socks, unavailable: Frozen · can't be stolen" });
     expect(frozen).toHaveAttribute('aria-disabled', 'true');
     await user.click(frozen);
-    expect(within(toasts()).getByText("Ho-ho-hold on, that one's frozen.")).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Steal for Cal' })).toBeInTheDocument();
+    // Said inside the sheet (a toast would be painted under the modal and be inert), not as a toast.
+    const dialog = screen.getByRole('dialog', { name: 'Steal for Cal' });
+    expect(within(dialog).getByRole('status')).toHaveTextContent("Ho-ho-hold on, that one's frozen.");
+    expect(within(dialog).getByText("Ho-ho-hold on, that one's frozen.", { ignore: '[role="status"]' })).toBeInTheDocument();
+    expect(within(toasts()).queryByText("Ho-ho-hold on, that one's frozen.")).not.toBeInTheDocument();
   });
 
   it('GiftDetailSheet offers "{actor} steals this" for a legal target', async () => {
@@ -351,6 +354,17 @@ describe('PlayScreen: overflow actions', () => {
     expect(store.getSnapshot().state.gifts.g1?.wentHome).toBe(true);
   });
 
+  it('re-adding the name of someone who left explains why it is taken (F28)', async () => {
+    const user = userEvent.setup();
+    renderPlay([...turnStart, { type: 'REMOVE_PLAYER', playerId: 'p4' }]);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Someone just arrived' }));
+    const sheet = screen.getByRole('dialog', { name: 'Someone just arrived' });
+    await user.type(within(sheet).getByLabelText('Name'), 'Dee');
+    await user.click(within(sheet).getByRole('button', { name: 'Add Dee' }));
+    expect(within(sheet).getByText('Dee left the game earlier. Use a different name (e.g. "Dee 2").')).toBeInTheDocument();
+  });
+
   it('a late arrival joins at the end; a duplicate name suggests another', async () => {
     const user = userEvent.setup();
     renderPlay(turnStart);
@@ -454,5 +468,204 @@ describe('SettingsSheet', () => {
     await user.click(within(confirm).getByRole('button', { name: 'New game' }));
     expect(store.getSnapshot().state.phase).toBe('setup');
     expect(store.getSnapshot().state.order).toHaveLength(0);
+  });
+});
+
+// ---------- QA fixes ----------
+
+function toastItems(): string[] {
+  return within(toasts())
+    .queryAllByRole('listitem')
+    .map((li) => li.querySelector('p')?.textContent ?? '');
+}
+
+describe('PlayScreen: one move toast at a time (F5, F8)', () => {
+  it('a new move replaces the previous Undo toast, so no stale Undo is left on screen', async () => {
+    const user = userEvent.setup();
+    renderPlay(turnStart);
+    await user.click(screen.getByRole('button', { name: 'Open a gift' }));
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    await user.click(screen.getByRole('button', { name: 'Open a gift' }));
+    expect(toastItems()).toEqual(['Ben opened a gift']);
+    expect(within(toasts()).getAllByRole('button', { name: 'Undo' })).toHaveLength(1);
+  });
+
+  it("naming the gift takes the open's Undo toast away (its Undo could no longer act)", async () => {
+    const user = userEvent.setup();
+    renderPlay(turnStart);
+    await user.click(screen.getByRole('button', { name: 'Open a gift' }));
+    expect(toastItems()).toEqual(['Ann opened a gift']);
+    await user.type(screen.getByRole('textbox', { name: 'What did Ann open?' }), 'Socks{Enter}');
+    expect(toastItems()).toEqual([]);
+  });
+
+  it('any later event (here a sync from another window) takes the stale Undo toast away', () => {
+    const { store } = renderPlay(turnStart);
+    act(() => {
+      store.dispatch({ type: 'OPEN', giftId: 'g1' });
+    });
+    expect(toastItems()).toEqual(['Ann opened a gift']);
+    act(() => {
+      store.dispatch({ type: 'EDIT_GIFT', giftId: 'g1', label: 'Socks' });
+    });
+    expect(toastItems()).toEqual([]);
+  });
+
+  it('a "why not" toast goes away once the turn moves on', async () => {
+    const user = userEvent.setup();
+    renderPlay(turnStart);
+    await user.click(screen.getByRole('button', { name: 'Steal' }));
+    expect(toastItems()).toContain('Nothing to steal yet. Open one!');
+    await user.click(screen.getByRole('button', { name: 'Open a gift' }));
+    expect(toastItems()).not.toContain('Nothing to steal yet. Open one!');
+  });
+});
+
+describe('PlayScreen: redo on touch (F6)', () => {
+  it('after Undo, a toast offers Redo, and the ⋯ menu has Redo too', async () => {
+    const user = userEvent.setup();
+    const { store } = renderPlay([...turnStart, { type: 'OPEN', giftId: 'g1', label: 'Socks' }]);
+    await user.click(screen.getByRole('button', { name: 'Undo: Ann opened Socks' }));
+    expect(bannerName()).toBe("Ann's up");
+    expect(toastItems()).toEqual(['Undone.']);
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Redo opening a gift' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(within(toasts()).getByRole('button', { name: 'Redo' }));
+    expect(bannerName()).toBe("Ben's up");
+    expect(store.getSnapshot().canRedo).toBe(false);
+  });
+
+  it('the Redo toast after a rewind restores every rewound step', async () => {
+    const user = userEvent.setup();
+    const { store } = renderPlay([
+      ...turnStart,
+      { type: 'OPEN', giftId: 'g1', label: 'Socks' },
+      { type: 'OPEN', giftId: 'g2', label: 'Mug' },
+      { type: 'OPEN', giftId: 'g3', label: 'Candle' },
+    ]);
+    const before = store.getSnapshot().doc.cursor;
+    act(() => {
+      store.rewindTo(before - 2);
+    });
+    expect(toastItems()).toEqual(['Rewound 2 steps.']);
+    await user.click(within(toasts()).getByRole('button', { name: 'Redo' }));
+    expect(store.getSnapshot().doc.cursor).toBe(before);
+    expect(bannerName()).toBe("Dee's up");
+  });
+});
+
+describe('PlayScreen: rewind keeps the name typed for that gift (F20)', () => {
+  it('rewindTarget skips the EDIT_GIFT events right after the move, never past the cursor', () => {
+    const at = 0;
+    const events = [
+      { type: 'OPEN', giftId: 'g1', at },
+      { type: 'EDIT_GIFT', giftId: 'g1', label: 'Hat', at },
+      { type: 'EDIT_GIFT', giftId: 'g1', emoji: '🎩', at },
+      { type: 'STEAL', giftId: 'g1', at },
+    ] as unknown as GameDoc['events'];
+    expect(rewindTarget({ events, cursor: 4 }, 0)).toBe(3);
+    expect(rewindTarget({ events, cursor: 2 }, 0)).toBe(2);
+    expect(rewindTarget({ events, cursor: 4 }, 3)).toBe(4);
+  });
+
+  it('"Bo opened Hat." rewinds to Bo holding Hat, not "Mystery gift #2"', async () => {
+    const user = userEvent.setup();
+    const { store } = renderPlay([
+      ...turnStart,
+      { type: 'OPEN', giftId: 'g1' },
+      { type: 'EDIT_GIFT', giftId: 'g1', label: 'Mug' },
+      { type: 'OPEN', giftId: 'g2' },
+      { type: 'EDIT_GIFT', giftId: 'g2', label: 'Hat' },
+      { type: 'STEAL', giftId: 'g1' },
+    ]);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'History' }));
+    const drawer = screen.getByRole('dialog', { name: 'History' });
+    await user.click(within(drawer).getByRole('button', { name: 'Ben opened Hat.' }));
+    await user.click(within(drawer).getByRole('button', { name: 'Rewind to here' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Rewind' }));
+    expect(store.getSnapshot().state.gifts.g2?.label).toBe('Hat');
+    expect(bannerName()).toBe("Cal's up");
+  });
+});
+
+describe('PlayScreen: focus after the NamePrompt closes (F36)', () => {
+  it('Save moves focus to the next unnamed gift, then to the main action', async () => {
+    const user = userEvent.setup();
+    renderPlay([...turnStart, { type: 'OPEN', giftId: 'g1' }, { type: 'OPEN', giftId: 'g2' }]);
+    // Newest first: Ben's gift, then Ann's.
+    await user.type(screen.getByRole('textbox', { name: 'What did Ben open?' }), 'Mug{Enter}');
+    expect(screen.getByRole('textbox', { name: 'What did Ann open?' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    expect(screen.getByRole('button', { name: 'Open a gift' })).toHaveFocus();
+    expect(document.activeElement).not.toBe(document.body);
+  });
+
+  it('the toast Undo hands focus back instead of dropping it on <body>', async () => {
+    const user = userEvent.setup();
+    renderPlay(turnStart);
+    await user.click(screen.getByRole('button', { name: 'Open a gift' }));
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    within(toasts()).getByRole('button', { name: 'Undo' }).focus();
+    await user.keyboard('{Enter}');
+    expect(bannerName()).toBe("Ann's up");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement).toBeInstanceOf(HTMLButtonElement);
+  });
+});
+
+describe('PlayScreen: final Keep label (F7)', () => {
+  it('"Keep" and the gift name sit on separate lines; the button is still named "Keep {gift}"', () => {
+    renderPlay(finalRound);
+    const keep = screen.getByRole('button', { name: 'Keep Mug' });
+    const label = keep.querySelector('span > span');
+    const parts = Array.from(label?.children ?? []).map((el) => el.textContent);
+    expect(parts).toEqual(['Keep', 'Mug']);
+  });
+});
+
+describe('StealSheet: the steal count reaches screen readers (F15) and blocked taps explain in place (F21)', () => {
+  it('each row describes its steal count; the label stays "Steal {gift} from {holder}"', async () => {
+    const user = userEvent.setup();
+    renderPlay(midChainFrozen);
+    await user.click(screen.getByRole('button', { name: 'Steal' }));
+    const dialog = screen.getByRole('dialog', { name: 'Steal for Cal' });
+    expect(within(dialog).getByRole('button', { name: 'Steal Mug from Ann' })).toHaveAccessibleDescription('Stolen 0 of 3 times');
+    expect(within(dialog).getByRole('button', { name: "Socks, unavailable: Frozen · can't be stolen" })).toHaveAccessibleDescription(
+      'Stolen 3 of 3 times, frozen',
+    );
+  });
+
+  it('a blocked row shows no toast under the sheet', async () => {
+    const user = userEvent.setup();
+    renderPlay(midChainFrozen);
+    await user.click(screen.getByRole('button', { name: 'Steal' }));
+    await user.click(screen.getByRole('button', { name: "Socks, unavailable: Frozen · can't be stolen" }));
+    expect(toastItems()).toEqual([]);
+  });
+});
+
+describe('SettingsSheet: import copy (F42)', () => {
+  it('in setup, the import confirm says the players will be cleared (setups are not archived)', async () => {
+    const user = userEvent.setup();
+    renderWithStore(<SettingsSheet open onClose={() => {}} />, { events: setup4Events });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    expect(input).not.toBeNull();
+    await user.upload(input as HTMLInputElement, new File(['{}'], 'backup.json', { type: 'application/json' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Replace this game with the backup?' });
+    expect(within(confirm).getByText("The 4 players you've added will be cleared.")).toBeInTheDocument();
+    expect(within(confirm).queryByText(/kept in Past games/)).not.toBeInTheDocument();
+  });
+
+  it('mid-game, it says the game is kept in Past games', async () => {
+    const user = userEvent.setup();
+    renderWithStore(<SettingsSheet open onClose={() => {}} />, { events: finalRound });
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement;
+    await user.upload(input, new File(['{}'], 'backup.json', { type: 'application/json' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Replace this game with the backup?' });
+    expect(within(confirm).getByText('The current game is kept in Past games.')).toBeInTheDocument();
   });
 });

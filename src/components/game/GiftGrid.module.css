@@ -42,4 +42,7 @@
 .grid[data-size="tv"] .cards {
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
   gap: var(--sp-3);
+  /* Room for the wax seal, which sits over a frozen card's top-right corner: the TV's middle band
+     clips its overflow, so a first-row seal was cut off. */
+  padding: calc(var(--seal) * .3) calc(var(--seal) * .25) 0 0;
 }

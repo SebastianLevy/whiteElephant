@@ -252,6 +252,45 @@ describe('useFlip', () => {
     expect(options).toMatchObject({ duration: 520 });
   });
 
+  it('animates an item that also appears, unmoved, in another board inside the same container', () => {
+    // Wide layouts render the players column and the gift grid side by side in one container,
+    // so each gift has two elements with the same data-flip-id. Only the players copy moves.
+    function TwoBoards() {
+      const ref = useRef<HTMLDivElement>(null);
+      const [items, setItems] = useState(['a', 'b']);
+      useFlip(ref, [items], true);
+      return (
+        <>
+          <button onClick={() => setItems((xs) => [...xs].reverse())}>swap</button>
+          <div ref={ref}>
+            <ul data-board="players">
+              {items.map((id) => (
+                <li key={id} data-flip-id={id}>
+                  {id}
+                </li>
+              ))}
+            </ul>
+            <ul data-board="grid">
+              {['a', 'b'].map((id) => (
+                <li key={id} data-flip-id={id}>
+                  {id}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      );
+    }
+    fakeLayout();
+    const animate = vi.spyOn(Element.prototype, 'animate');
+    render(<TwoBoards />);
+    act(() => screen.getByText('swap').click());
+    expect(animate).toHaveBeenCalledTimes(2);
+    for (const call of animate.mock.contexts) {
+      expect((call as Element).closest('[data-board]')?.getAttribute('data-board')).toBe('players');
+    }
+  });
+
   it('does nothing when disabled', () => {
     fakeLayout();
     const animate = vi.spyOn(Element.prototype, 'animate');

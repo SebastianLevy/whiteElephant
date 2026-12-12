@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { bannerCopy, cantStealText } from '../../engine/narrate';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { bannerCopy, cantStealText, describeEvent } from '../../engine/narrate';
 import {
   actorId,
   canDefer,
@@ -8,7 +8,7 @@ import {
   playerName,
   unnamedGifts,
 } from '../../engine/selectors';
-import type { GameEvent, GiftId } from '../../engine/types';
+import type { GameDoc, GameEvent, GiftId } from '../../engine/types';
 import { useAnnounce } from '../../hooks/useAnnounce';
 import { navigate } from '../../hooks/useHashRoute';
 import { isTypingTarget, useHotkeys } from '../../hooks/useHotkeys';
@@ -86,6 +86,18 @@ const FOLLOW_GRACE_MS = 3000;
 const PRESENTER_IDLE_MS = 4000;
 const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' ']);
 
+/**
+ * Where "Rewind to here" on the move at `eventIndex` rewinds to: just after that move, keeping the
+ * gift edits that directly follow it (naming a gift is its own EDIT_GIFT right after the OPEN). The
+ * History row narrates with those names ("Bo opened Hat."), so rewinding must not strip them.
+ * Never past the current cursor.
+ */
+export function rewindTarget(doc: Pick<GameDoc, 'events' | 'cursor'>, eventIndex: number): number {
+  let target = eventIndex + 1;
+  while (target < doc.cursor && doc.events[target]?.type === 'EDIT_GIFT') target++;
+  return target;
+}
+
 /** A modal is up somewhere (a sheet, a dialog, App's Settings): Play's single-key shortcuts stand down. */
 function modalOpen(): boolean {
   return typeof document !== 'undefined' && document.querySelector('dialog[open]') !== null;
@@ -131,17 +143,31 @@ export function PlayScreen() {
   const nameTarget = phase === 'setup' ? null : (pending[0] ?? null);
 
   const boardRef = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const focusNameNext = useRef(false);
+  /** NamePrompt closed (Save / Later) with focus inside it: where focus goes next (WCAG 2.4.3). */
+  const refocusAfterName = useRef(false);
+  /** "Why can't I?" toasts: they belong to this moment and go when the turn moves on. */
+  const reasonToasts = useRef<number[]>([]);
 
   // ---------- Actions ----------
 
   const close = () => send({ type: 'close' });
 
   const explain = (text: string) => {
-    toast.show({ message: text });
+    reasonToasts.current.push(toast.show({ message: text }));
     say(text);
   };
+
+  // A reason toast is stale once someone else is up or a move happened: don't leave it covering the board.
+  const turnKey = `${actor ?? ''}:${state.moves.length}`;
+  useEffect(() => {
+    return () => {
+      for (const id of reasonToasts.current) toast.dismiss(id);
+      reasonToasts.current = [];
+    };
+  }, [turnKey, toast]);
 
   const openGift = () => {
     if (phase !== 'playing') return;
@@ -182,9 +208,10 @@ export function PlayScreen() {
     if (!r.ok && r.error.code !== 'NOTHING_TO_REDO') explain(r.error.message);
   };
   const rewind = (eventIndex: number) => {
-    const r = store.rewindTo(eventIndex + 1);
+    const r = store.rewindTo(rewindTarget(store.getSnapshot().doc, eventIndex));
     if (!r.ok) explain(r.error.message);
   };
+  const redoNext = snap.canRedo ? doc.events[doc.cursor] : undefined;
 
   const showHistory = () => {
     if (xwide && !presenter) send({ type: 'toggleHistoryPanel' });
@@ -193,8 +220,14 @@ export function PlayScreen() {
 
   const togglePresenter = () => setPrefs({ presenter: !presenter });
 
+  const nameHasFocus = () => document.activeElement?.closest('[data-name-prompt]') != null;
   const saveName = (giftId: GiftId, edit: GiftNameEdit) => {
+    refocusAfterName.current = nameHasFocus();
     dispatch({ type: 'EDIT_GIFT', giftId, ...edit });
+  };
+  const laterName = (giftId: GiftId) => {
+    refocusAfterName.current = nameHasFocus();
+    send({ type: 'dismissName', giftId });
   };
 
   const focusName = () => {
@@ -213,7 +246,36 @@ export function PlayScreen() {
       focusNameNext.current = false;
       nameInputRef.current?.focus();
     }
+    // The prompt that had focus is gone: carry on with the next unnamed gift, else the main action.
+    if (refocusAfterName.current) {
+      refocusAfterName.current = false;
+      if (!nameHasFocus()) {
+        if (nameTarget) nameInputRef.current?.focus();
+        else document.querySelector<HTMLElement>('[data-primary-action]')?.focus();
+      }
+    }
   });
+
+  // Keyboard focus must not hide under the sticky banner (WCAG 2.4.11): html's scroll-padding-top
+  // reads --banner-h. 0 when the banner isn't sticky (short landscape screens).
+  useLayoutEffect(() => {
+    const el = topRef.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => {
+      const sticky = getComputedStyle(el).position === 'sticky';
+      root.style.setProperty('--banner-h', `${sticky ? Math.ceil(el.getBoundingClientRect().height) : 0}px`);
+    };
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      root.style.removeProperty('--banner-h');
+    };
+  }, []);
 
   // ---------- Overflow menu ----------
 
@@ -227,6 +289,8 @@ export function PlayScreen() {
   }
   if (live) menuItems.push({ label: "Someone's leaving…", onSelect: () => send({ type: 'show', sheet: 'leave' }) });
   if (phase === 'final') menuItems.push({ label: 'End game now', danger: true, onSelect: () => dispatch({ type: 'END_GAME' }) });
+  // Redo lives here too: touch hosts have no Shift+Cmd+Z, and History's confirm promises "You can redo."
+  if (redoNext) menuItems.push({ label: `Redo ${describeEvent(state, redoNext)}`, onSelect: () => redo() });
   menuItems.push({ label: 'History', onSelect: showHistory });
   menuItems.push({ label: 'Presenter mode', checked: presenter, onSelect: togglePresenter });
   if (fine) menuItems.push({ label: 'Keyboard shortcuts', onSelect: () => send({ type: 'show', sheet: 'help' }) });
@@ -378,7 +442,7 @@ export function PlayScreen() {
     <div className={styles.screen} data-layout={wide ? 'wide' : 'phone'} data-presenter={presenter || undefined}>
       {/* Every screen owns its h1 (App's header title is not a heading); the banner name is the h2. */}
       <h1 className="visually-hidden">{state.title || COPY.appName}</h1>
-      <div className={styles.top}>
+      <div className={styles.top} ref={topRef}>
         <TurnBanner copy={copy} size={size} right={timer} animateKey={bannerKey} />
         {wide ? actionBar('toolbar') : null}
       </div>
@@ -396,7 +460,7 @@ export function PlayScreen() {
           autoFocus={fine}
           inputRef={nameInputRef}
           onSave={(edit) => saveName(nameTarget.id, edit)}
-          onLater={() => send({ type: 'dismissName', giftId: nameTarget.id })}
+          onLater={() => laterName(nameTarget.id)}
         />
       ) : null}
 

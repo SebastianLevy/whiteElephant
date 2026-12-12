@@ -8,7 +8,7 @@ import { createMemoryChannelHub } from '../../../store/sync';
 import { doneWithExtras, midChainFrozen, setup4, turnStart } from '../../../test/fixtures';
 import { memoryStorage } from '../../../test/memoryStorage';
 import { renderWithStore } from '../../../test/renderWithStore';
-import { TvScreen } from '../TvScreen';
+import { densityIndex, TvScreen } from '../TvScreen';
 
 const ALLOWED_BUTTONS = /^(Fullscreen|Exit fullscreen|Exit TV)$/;
 
@@ -228,5 +228,25 @@ describe('TvScreen', () => {
     setPrefs({ decisionTimerSec: 60 });
     renderWithStore(<TvScreen />, { events: turnStart });
     expect(screen.getByText('1:00')).toBeInTheDocument();
+  });
+});
+
+// ---------- QA fixes ----------
+
+describe('TV density counts columns, not just rows (F14)', () => {
+  it('3 columns are at least cozy, and the done screen\'s awards column tightens one more step', () => {
+    expect(densityIndex(4)).toBe(0); // roomy
+    expect(densityIndex(10)).toBe(0); // 2 columns
+    expect(densityIndex(11)).toBe(1); // 3 columns: cozy, not "H…" at 150%
+    expect(densityIndex(12)).toBe(1);
+    expect(densityIndex(12, 3, true)).toBe(2); // done: awards take a column
+    expect(densityIndex(10, 2, true)).toBe(0);
+    expect(densityIndex(20)).toBe(2);
+    expect(densityIndex(20, 3, true)).toBe(2); // never past compact
+  });
+
+  it('a 12-player TV board starts cozy', () => {
+    renderWithStore(<TvScreen />, { events: [...names(12), { type: 'START_GAME' }] });
+    expect(document.documentElement).toHaveAttribute('data-density', 'cozy');
   });
 });

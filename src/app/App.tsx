@@ -15,7 +15,7 @@ import { TvScreen } from '../components/tv/TvScreen';
 import { useAnnounce } from '../hooks/useAnnounce';
 import { useHashRoute, type Route } from '../hooks/useHashRoute';
 import { useHotkeys } from '../hooks/useHotkeys';
-import { COPY } from '../lib/copy';
+import { COPY, LOAD_NOTICE_TEXT } from '../lib/copy';
 import { useGame, useStore } from '../store/gameStore';
 import { usePrefs } from '../store/prefs';
 import { Header } from './Header';
@@ -31,6 +31,9 @@ const SCREENS: Readonly<Record<Route, () => ReactElement>> = {
   tv: () => <TvScreen />,
   recap: () => <RecapScreen />,
 };
+
+/** The load notice toast stays long enough to read mid-party (it has a Dismiss button). */
+const LOAD_NOTICE_MS = 15000;
 
 /** A modal sheet or dialog is up: single-key shortcuts and App's undo stand down. */
 function modalOpen(): boolean {
@@ -98,6 +101,19 @@ export function App() {
       }),
     [toast],
   );
+
+  // A load problem is explained on Landing, but a started game skips Landing on load (a truncated
+  // save opens straight on #/play), exactly when moves were dropped. Say so once, wherever we land.
+  const loadNotice = snap.loadNotice;
+  const noticeShown = useRef<string | null>(null);
+  useEffect(() => {
+    if (!loadNotice || tv || noticeShown.current === loadNotice) return;
+    noticeShown.current = loadNotice;
+    if (shown === 'landing') return; // Landing shows it in the page
+    const text = LOAD_NOTICE_TEXT[loadNotice];
+    toast.show({ message: text, durationMs: LOAD_NOTICE_MS });
+    say(text);
+  }, [loadNotice, shown, tv, toast, say]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);

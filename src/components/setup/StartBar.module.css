@@ -52,3 +52,26 @@
     min-width: 11rem;
   }
 }
+
+/* Labels stay on one line ("Let's / go" looked broken); on narrow phones the buttons trim padding
+   and icons instead (the ActionBar does the same). */
+.buttons { min-width: 0; }
+.buttons > button { min-width: 0; }
+.buttons > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .bar { padding-inline: var(--sp-3); }
+  .buttons > button {
+    padding-inline: var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .go { font-size: var(--fs-md); }
+}
+
+@media (max-width: 22.5rem) {
+  .buttons > button > svg { display: none; }
+}

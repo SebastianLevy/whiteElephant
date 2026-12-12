@@ -50,9 +50,11 @@
 
 .menu {
   position: fixed;
+  inset: auto; /* undo the UA popover centring; top/left are set from the trigger */
   top: 0;
   left: 0;
-  z-index: 70;
+  z-index: 70; /* fallback where popovers aren't supported */
+  margin: 0;
   min-width: 13.5rem;
   max-width: min(20rem, calc(100vw - 1rem));
   max-height: min(70vh, 30rem);
@@ -96,6 +98,9 @@
 .item[aria-disabled="true"] .itemLabel { text-decoration: none; }
 
 .check {
+  /* Trailing, so a checkbox item's label lines up with the plain items above it. */
+  order: 1;
+  margin-inline-start: auto;
   display: grid;
   place-items: center;
   flex-shrink: 0;

@@ -89,7 +89,16 @@ describe('ADD_PLAYER', () => {
       { type: 'REMOVE_PLAYER', playerId: 'p1' },
     ]);
     expect(s.players.p1).toMatchObject({ active: false, leftEarly: true });
-    expectEngineError(attempt(s, add('Ann')), 'DUPLICATE_NAME');
+    const err = expectEngineError(attempt(s, add('Ann')), 'DUPLICATE_NAME');
+    expect(err.message).toBe('Ann left the game earlier. Use a different name (e.g. "Ann 2").');
+    expect(expectEngineError(attempt(s, add('Ben')), 'DUPLICATE_NAME').message).toBe('Ben is already in the game.');
+  });
+
+  it('explains the clash for a player removed before holding a gift', () => {
+    const s = play([add('Ann'), add('Ben'), add('Cal'), { type: 'START_GAME' }, { type: 'REMOVE_PLAYER', playerId: 'p3' }]);
+    expect(s.players.p3).toMatchObject({ active: false, leftEarly: true });
+    const err = expectEngineError(attempt(s, add('cal')), 'DUPLICATE_NAME');
+    expect(err.message).toBe('Cal left the game earlier. Use a different name (e.g. "Cal 2").');
   });
 });
 

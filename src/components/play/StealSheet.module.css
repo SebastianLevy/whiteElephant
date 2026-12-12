@@ -156,3 +156,11 @@
   height: 1px;
   background-color: var(--line-strong);
 }
+
+/* A blocked row's tap feedback, under the row (the sheet covers the toasts). */
+.tapNote {
+  margin: var(--sp-1) var(--sp-3) 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}

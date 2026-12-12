@@ -1,13 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type MouseEvent } from 'react';
 import { reasonText } from '../../engine/narrate';
 import { actorId, findGift, giftDisplayName, isFrozen, playerName, stealOptions } from '../../engine/selectors';
 import type { GameState, Gift, GiftId, StealOption } from '../../engine/types';
-import { useAnnounce } from '../../hooks/useAnnounce';
-import { COPY } from '../../lib/copy';
+import { COPY, stealAriaLabel } from '../../lib/copy';
 import { Icon } from '../common/Icon';
 import { Sheet } from '../common/Sheet';
 import { StealMeter } from '../common/StealMeter';
-import { useToast } from '../common/Toast';
 import styles from './StealSheet.module.css';
 
 export interface StealSheetProps {
@@ -22,6 +20,22 @@ export interface StealSheetProps {
 
 /** The filter appears from this many candidates (§5.5). */
 const FILTER_FROM = 6;
+const FLASH_MS = 700;
+
+/** Ring the tapped row once (.flash-ring), restarting the animation on a repeat tap. */
+function flashRing(el: HTMLElement): void {
+  el.classList.remove('flash-ring');
+  void el.offsetWidth;
+  el.classList.add('flash-ring');
+  window.setTimeout(() => el.classList.remove('flash-ring'), FLASH_MS);
+}
+
+interface Notice {
+  giftId: GiftId;
+  text: string;
+  /** Toggled on repeat taps so the status text changes and is spoken again. */
+  repeat: boolean;
+}
 
 interface Row {
   option: StealOption;
@@ -43,6 +57,10 @@ function GiftArt({ gift }: { gift: Gift }) {
  * ("Steal Fondue set from Maya"); below "Can't be taken right now", everything else with its
  * reason. Those rows stay focusable (aria-disabled) and explain themselves when tapped.
  * A filter appears once there are 6 or more candidates.
+ *
+ * The explanation is shown inside the sheet, not as a toast: toasts and the app's live region sit
+ * outside the modal <dialog>, so they'd be painted under the sheet and inert to screen readers, then
+ * pop up later, out of context, once the sheet closed.
  */
 export function StealSheet({ open, onClose, state, finePointer, onPick }: StealSheetProps) {
   const swap = state.phase === 'final';
@@ -67,10 +85,9 @@ function StealList({
   finePointer: boolean;
   onPick: (giftId: GiftId) => void;
 }) {
-  const toast = useToast();
-  const say = useAnnounce();
   const ownId = useId();
   const [query, setQuery] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
@@ -95,15 +112,19 @@ function StealList({
   const blocked = shown.filter((r) => !r.option.legal);
   const verb = swap ? 'Swap' : 'Steal';
 
-  const explain = (r: Row) => {
+  const explain = (r: Row, e: MouseEvent<HTMLButtonElement>) => {
     const first = r.option.reasons[0];
     const text = first === 'frozen' ? COPY.frozenTap : first ? reasonText(state, first, r.option.holderId) : "That one can't be taken right now.";
-    toast.show({ message: text });
-    say(text);
+    setNotice((prev) => ({ giftId: r.gift.id, text, repeat: prev?.giftId === r.gift.id ? !prev.repeat : false }));
+    flashRing(e.currentTarget);
   };
 
   return (
     <div className={styles.list}>
+      {/* The sheet's own status line: inside the dialog, so it is not inert while the sheet is open. */}
+      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-testid="steal-status">
+        {notice ? `${notice.text}${notice.repeat ? '\u00A0' : ''}` : ''}
+      </p>
       {rows.length >= FILTER_FROM ? (
         <div className={styles.filter}>
           <span className={styles.filterIcon} aria-hidden="true">
@@ -131,13 +152,16 @@ function StealList({
           {legal.map((r) => {
             const frozen = isFrozen(state, r.gift.id);
             const ownCaptionId = `${ownId}-${r.gift.id}`;
+            const countId = `${ownId}-${r.gift.id}-count`;
             return (
               <li key={r.gift.id}>
                 <button
                   type="button"
                   className={styles.row}
                   aria-label={`${verb} ${r.name} from ${r.holder}`}
-                  aria-describedby={r.option.ownGift ? ownCaptionId : undefined}
+                  // The label replaces the content, so the meter's count is carried as a description:
+                  // which steal would freeze a gift matters when choosing.
+                  aria-describedby={r.option.ownGift ? `${countId} ${ownCaptionId}` : countId}
                   onClick={() => onPick(r.gift.id)}
                 >
                   <GiftArt gift={r.gift} />
@@ -152,6 +176,9 @@ function StealList({
                   </span>
                   <span className={styles.meter}>
                     <StealMeter count={r.gift.stealCount} limit={state.rules.stealLimit} frozen={frozen} compact />
+                  </span>
+                  <span id={countId} className="visually-hidden">
+                    {stealAriaLabel(r.gift.stealCount, state.rules.stealLimit, frozen)}
                   </span>
                   <span className={styles.pill} aria-hidden="true">
                     {verb}
@@ -171,6 +198,8 @@ function StealList({
               const first = r.option.reasons[0];
               const reason = first ? reasonText(state, first, r.option.holderId) : '';
               const frozen = isFrozen(state, r.gift.id);
+              const countId = `${ownId}-${r.gift.id}-count`;
+              const tapped = notice?.giftId === r.gift.id ? notice.text : null;
               return (
                 <li key={r.gift.id}>
                   <button
@@ -180,7 +209,8 @@ function StealList({
                     data-frozen={frozen || undefined}
                     aria-disabled="true"
                     aria-label={`${r.name}, unavailable: ${reason}`}
-                    onClick={() => explain(r)}
+                    aria-describedby={countId}
+                    onClick={(e) => explain(r, e)}
                   >
                     <GiftArt gift={r.gift} />
                     <span className={styles.main}>
@@ -194,7 +224,16 @@ function StealList({
                     <span className={styles.meter}>
                       <StealMeter count={r.gift.stealCount} limit={state.rules.stealLimit} frozen={frozen} compact />
                     </span>
+                    <span id={countId} className="visually-hidden">
+                      {stealAriaLabel(r.gift.stealCount, state.rules.stealLimit, frozen)}
+                    </span>
                   </button>
+                  {/* Tap feedback, right where the finger is (only when it adds to the visible reason). */}
+                  {tapped && tapped !== reason ? (
+                    <p className={styles.tapNote} aria-hidden="true">
+                      {tapped}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}

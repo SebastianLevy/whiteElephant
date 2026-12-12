@@ -4,7 +4,7 @@ import { playerName } from '../../engine/selectors';
 import type { Rules } from '../../engine/types';
 import { useAnnounce } from '../../hooks/useAnnounce';
 import { navigate } from '../../hooks/useHashRoute';
-import { COPY } from '../../lib/copy';
+import { COPY, plural } from '../../lib/copy';
 import { canBuzz } from '../../lib/haptics';
 import { downloadJson } from '../../lib/share';
 import { useGame, useStore } from '../../store/gameStore';
@@ -103,6 +103,12 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
   const follower = role === 'follower';
   const firstName = playerName(state, state.order[0]) || undefined;
   const started = state.phase !== 'setup';
+  // Only a started game is archived (archiveDoc skips setup docs), so say what really happens.
+  const importNote = started
+    ? 'The current game is kept in Past games.'
+    : state.order.length > 0
+      ? `The ${plural(state.order.length, 'player')} you've added will be cleared.`
+      : 'It replaces the current setup.';
 
   const set = (p: Partial<Prefs>) => setPrefs(p);
   const notify = (message: string) => {
@@ -329,7 +335,7 @@ function SettingsBody({ onClose }: { onClose: () => void }) {
         open={confirm === 'import'}
         danger
         title="Replace this game with the backup?"
-        body="The current game is kept in Past games."
+        body={importNote}
         confirmLabel="Import"
         onCancel={() => {
           setConfirm(null);
